@@ -1,0 +1,133 @@
+:root {
+    --bg: #050308;
+    --card: rgba(18, 9, 19, 0.88);
+    --pink: #ed1b76;
+    --pink-glow: rgba(237, 27, 118, 0.55);
+    --teal: #00a896;
+    --gold: #f5b942;
+    --crimson: #9e0b31;
+    --text: #fff5f8;
+    --muted: #c7aeb8;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body, html {
+    width: 100%; min-height: 100%;
+    background: radial-gradient(circle at 50% 18%, #290816 0%, #0b050d 55%, #040206 100%);
+    color: var(--text);
+    font-family: 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif;
+    overflow-x: hidden;
+}
+
+/* پس‌زمینه برف و اخگرهای نئونی + هاله تاریک دور صفحه */
+#bgCanvas { position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+.vignette {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(circle, transparent 42%, rgba(0, 0, 0, 0.85) 100%);
+}
+
+.container {
+    width: 100%; max-width: 500px;
+    margin: 0 auto; padding: 20px 16px 96px;
+    position: relative; z-index: 5;
+}
+.glass-card {
+    background: var(--card);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(237, 27, 118, 0.38);
+    border-radius: 26px; padding: 24px 20px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88), inset 0 0 32px rgba(237, 27, 118, 0.08);
+    animation: cardAppear 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes cardAppear { from { opacity: 0; transform: translateY(16px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+.btn-pink {
+    width: 100%; padding: 14px; border: none; border-radius: 15px;
+    background: linear-gradient(135deg, var(--pink), var(--crimson));
+    color: #fff; font-family: inherit; font-size: 1rem; font-weight: 800;
+    cursor: pointer; box-shadow: 0 8px 25px var(--pink-glow);
+    transition: transform 0.15s, box-shadow 0.2s;
+}
+.btn-pink:active { transform: scale(0.96); }
+.btn-teal {
+    width: 100%; padding: 12px; border-radius: 14px;
+    background: rgba(0, 168, 150, 0.2); border: 1px solid var(--teal);
+    color: #9bf7ec; font-family: inherit; font-size: 0.94rem; font-weight: 700; cursor: pointer;
+}
+.btn-outline {
+    width: 100%; padding: 11px; border-radius: 14px;
+    background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.18);
+    color: #fff; font-family: inherit; font-size: 0.9rem; cursor: pointer;
+}
+
+/* انیمیشن رسم لیزری لوگوی اسکویید یلدا */
+.draw-line { stroke-dasharray: 100; stroke-dashoffset: 100; animation: drawStroke 2s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.draw-delay-1 { animation-delay: 0.25s; }
+.draw-delay-2 { animation-delay: 0.65s; }
+.fade-fill { opacity: 0; animation: fadeInFill 1.1s ease 0.9s forwards; }
+@keyframes drawStroke { to { stroke-dashoffset: 0; } }
+@keyframes fadeInFill { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slowFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+
+/* لیست برندگان کلید */
+.winners-box {
+    margin-top: 20px; background: rgba(0,0,0,0.45);
+    border: 1px solid rgba(245, 185, 66, 0.32); border-radius: 18px; padding: 16px;
+}
+.winners-title { font-size: 0.92rem; color: var(--gold); font-weight: bold; margin-bottom: 10px; }
+.winners-list { display: flex; flex-wrap: wrap; gap: 8px; max-height: 155px; overflow-y: auto; }
+.winner-chip {
+    background: linear-gradient(135deg, rgba(245, 185, 66, 0.16), rgba(237, 27, 118, 0.12));
+    border: 1px solid rgba(245, 185, 66, 0.45); color: #ffe8a3;
+    padding: 5px 12px; border-radius: 20px; font-size: 0.8rem;
+    display: flex; align-items: center; gap: 5px;
+    animation: fadeInFill 0.4s ease;
+}
+
+/* آیکون دایره‌ای کانال در گوشه صفحه با تکان دیلینگ */
+.channel-fab {
+    position: fixed; bottom: 18px; left: 18px; z-index: 60;
+    display: flex; align-items: center; gap: 10px; text-decoration: none; direction: rtl;
+}
+.channel-avatar-wrap {
+    width: 54px; height: 54px; border-radius: 50%;
+    border: 2.5px solid var(--pink); box-shadow: 0 0 20px var(--pink-glow);
+    overflow: hidden; background: #1a0812; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+}
+.channel-avatar-wrap img { width: 100%; height: 100%; object-fit: cover; }
+.channel-label {
+    background: rgba(16, 10, 20, 0.96); border: 1px solid var(--gold); color: #fff;
+    padding: 7px 14px; border-radius: 20px; font-size: 0.82rem; font-weight: bold;
+    white-space: nowrap; box-shadow: 0 6px 20px rgba(0,0,0,0.7);
+    opacity: 0; transform: translateX(-15px); pointer-events: none;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+.channel-fab.ringing .channel-avatar-wrap { animation: dilingShake 0.7s ease-in-out 2; }
+.channel-fab.ringing .channel-label { opacity: 1; transform: translateX(0); pointer-events: auto; }
+@keyframes dilingShake {
+    0%, 100% { transform: rotate(0deg) scale(1); }
+    20% { transform: rotate(-16deg) scale(1.1); }
+    40% { transform: rotate(14deg) scale(1.1); }
+    60% { transform: rotate(-10deg) scale(1.06); }
+    80% { transform: rotate(8deg) scale(1.04); }
+}
+
+/* شمارش معکوس */
+.countdown-grid { display: flex; justify-content: center; gap: 10px; direction: ltr; margin: 18px 0; }
+.cd-box {
+    background: linear-gradient(180deg, rgba(237,27,118,0.14), rgba(0,0,0,0.55));
+    border: 1px solid rgba(237, 27, 118, 0.45); border-radius: 14px;
+    padding: 10px 8px; min-width: 64px; text-align: center;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.4);
+}
+.cd-box strong { display: block; font-size: 1.55rem; color: var(--gold); text-shadow: 0 0 12px rgba(245,185,66,0.4); }
+.cd-box span { font-size: 0.7rem; color: var(--muted); }
+
+/* انیمیشن کلید برنده */
+.key-anim-wrap {
+    display: inline-block; margin: 10px 0;
+    filter: drop-shadow(0 0 28px rgba(245, 185, 66, 0.85));
+    animation: keyDrop 0.95s cubic-bezier(0.175, 0.885, 0.32, 1.275), keyFloat 2.6s ease-in-out 1s infinite;
+}
+@keyframes keyDrop { 0% { transform: scale(0) rotate(-110deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+@keyframes keyFloat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
