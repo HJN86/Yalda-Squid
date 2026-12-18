@@ -7,7 +7,7 @@ window.SQUID_CONFIG = {
     SUPABASE_ANON_KEY: 'sb_publishable_M3gNowTEQdWaS6RhBUAGeQ_CtblfqS-',
 
     // ۲. لینک و تصویر پروفایل کانال شما (برای آیکون گوشه صفحه)
-    CHANNEL_URL: 'https://t.me/YourChannelLink',
+    CHANNEL_URL: 'https://eitaa.com/Somood1404',
     CHANNEL_IMAGE: 'assets/images/channel.jpg',
 
     // ۳. تنظیمات و آدرس فایل بازی‌های ۴ روز رویداد
