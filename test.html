@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تست اتصال به سرور</title>
+    <style>
+        body { background:#0b050d; color:#fff; font-family:Tahoma, sans-serif; padding:20px; line-height:1.9; }
+        .box { max-width:500px; margin:20px auto; background:#180b1c; border:1px solid #ed1b76; border-radius:16px; padding:20px; }
+        .ok { color:#00f59b; font-weight:bold; }
+        .err { color:#ff5c8a; font-weight:bold; }
+        code { background:#000; padding:2px 6px; border-radius:6px; direction:ltr; display:inline-block; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2 style="color:#f5b942; margin-bottom:12px;">🔍 بررسی اتصال به Supabase</h2>
+        <div id="log">در حال بررسی...</div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script>
+        const log = document.getElementById('log');
+        function add(msg, cls = '') { log.innerHTML += `<div class="${cls}">• ${msg}</div>`; }
+
+        (async () => {
+            log.innerHTML = '';
+
+            // ۱. چک کردن بارگذاری کتابخانه Supabase
+            if (!window.supabase) {
+                add('❌ کتابخانه Supabase از اینترنت (cdn.jsdelivr.net) لود نشد!', 'err');
+                return;
+            }
+            add('✅ کتابخانه Supabase لود شد.', 'ok');
+
+            // ۲. چک کردن فایل config.js
+            if (!window.SQUID_CONFIG) {
+                add('❌ فایل <code>js/config.js</code> پیدا نشد یا خطای نوشتاری (سینتکس) دارد!', 'err');
+                return;
+            }
+            add('✅ فایل <code>js/config.js</code> بدون خطای نوشتاری خوانده شد.', 'ok');
+
+            const url = window.SQUID_CONFIG.SUPABASE_URL || '';
+            const key = window.SQUID_CONFIG.SUPABASE_ANON_KEY || '';
+
+            // ۳. چک کردن فرمت URL و Key
+            if (!url.startsWith('https://') || !url.includes('.supabase.co')) {
+                add(`❌ آدرس <code>SUPABASE_URL</code> اشتباه است! آدرس فعلی: <code>${url}</code><br>باید شبیه <code>https://xxxx.supabase.co</code> باشد.`, 'err');
+                return;
+            }
+            if (!key || key === 'YOUR_SUPABASE_ANON_KEY' || key.length < 20) {
+                add('❌ کلید <code>SUPABASE_ANON_KEY</code> هنوز درست وارد نشده است!', 'err');
+                return;
+            }
+            add('✅ فرمت آدرس و کلید صحیح است.', 'ok');
+
+            // ۴. تست فراخوانی واقعی دیتابیس
+            try {
+                const sb = window.supabase.createClient(url, key);
+                const { data, error } = await sb.rpc('get_event_status', {
+                    p_player_id: null,
+                    p_fingerprint: 'diagnostic_test_fp'
+                });
+
+                if (error) {
+                    add(`❌ سرور پاسخ داد ولی خطا برگرداند:<br><code>${error.code || ''} : ${error.message}</code>`, 'err');
+                    if (error.message.includes('Could not find the function') || error.code === 'PGRST202') {
+                        add('💡 راه‌حل: کد SQL توابع در Supabase اجرا نشده یا نیاز به اجرای <code>NOTIFY pgrst, \'reload schema\';</code> در SQL Editor دارد.', 'err');
+                    } else if (error.message.includes('Invalid API key') || error.code === '401') {
+                        add('💡 راه‌حل: کلید <code>SUPABASE_ANON_KEY</code> اشتباه کپی شده است.', 'err');
+                    }
+                    return;
+                }
+
+                add('✅ اتصال به پایگاه داده ۱۰۰٪ برقرار و هماهنگ است!', 'ok');
+                add(`🕒 ساعت سرور: <code>${data.server_now}</code>`);
+                add(`🚪 روز فعال الان: <code>${data.active_day}</code>`);
+            } catch (e) {
+                add(`❌ خطای شبکه در ارتباط با سرور: <code>${e.message}</code>`, 'err');
+            }
+        })();
+    </script>
+</body>
+</html>
