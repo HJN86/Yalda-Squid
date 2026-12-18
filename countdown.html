@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>شمارش معکوس | SQUID YALDA</title>
+    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+    <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+    <div class="container">
+        <div class="glass-card" style="text-align:center;">
+            <div id="status-icon" style="font-size:3.2rem; margin-bottom:8px;">⏳</div>
+            <h2 id="cd-title" style="color:var(--gold); margin-bottom:8px;">تا باز شدن درِ بعدی...</h2>
+            <p id="cd-desc" style="font-size:0.88rem; color:var(--muted); line-height:1.7;">در حال دریافت ساعت سرور ایران...</p>
+
+            <div class="countdown-grid" id="cd-timer"></div>
+
+            <div class="winners-box" style="text-align:right;">
+                <div class="winners-title">🔑 کسانی که تا کنون کلید فینال را گرفته‌اند:</div>
+                <div class="winners-list" id="winners-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/config.js"></script>
+    <script src="js/core.js"></script>
+    <script>
+        (async () => {
+            Core.initChannelBubble();
+            const state = await Core.fetchState();
+            if (!state || !state.player) { Core.go('index.html'); return; }
+            if (!Core.shouldShowCountdownOnly(state)) { Core.go('doors.html'); return; }
+
+            const p = state.player;
+            const titleEl = document.getElementById('cd-title');
+            const descEl = document.getElementById('cd-desc');
+            const iconEl = document.getElementById('status-icon');
+
+            if (p.won_final) {
+                iconEl.textContent = '👑';
+                titleEl.textContent = 'شما قهرمان شب یلدا شدید!';
+                descEl.textContent = `تبریک ${p.username}! فینال را با موفقیت پشت سر گذاشتید.`;
+            } else if (p.has_final_key) {
+                iconEl.textContent = '🔑';
+                titleEl.textContent = 'کلید فینال در دستان شماست!';
+                descEl.textContent = `${p.username} عزیز، درِ فینال شب یلدا رأس ساعت ۲۰:۰۰ باز می‌شود:`;
+            } else if (state.active_day === 4) {
+                iconEl.textContent = '🔒';
+                titleEl.textContent = 'ورود به فینال بسته است';
+                descEl.textContent = 'متأسفانه کلید فینال را به دست نیاوردید. اسامی راه‌یافتگان به فینال:';
+            } else {
+                iconEl.textContent = '⏳';
+                titleEl.textContent = 'شمارش معکوس تا چالش بعدی';
+                descEl.textContent = `شانس امروز مصرف شده یا هنوز در باز نشده است. زمان باقی‌مانده تا باز شدن درِ بعدی:`;
+            }
+
+            const target = Core.getCountdownTarget(state);
+            Core.startServerCountdown(document.getElementById('cd-timer'), state.server_now, target, () => {
+                location.reload();
+            });
+            Core.renderWinners(document.getElementById('winners-list'), state.winners);
+        })();
+    </script>
+</body>
+</html>
