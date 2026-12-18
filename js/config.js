@@ -3,7 +3,7 @@ window.SQUID_CONFIG = {
     MOBILE_ONLY: true,
 
     // ۱. اطلاعات اتصال به پروژه Supabase خودتان (از Project Settings -> API بردارید)
-    SUPABASE_URL: 'https://ajyhjrbzualbebxfcxxn.supabase.co/rest/v1/',
+    SUPABASE_URL: 'https://ajyhjrbzualbebxfcxxn.supabase.co',
     SUPABASE_ANON_KEY: 'sb_publishable_M3gNowTEQdWaS6RhBUAGeQ_CtblfqS-',
 
     // ۲. لینک و تصویر پروفایل کانال شما (برای آیکون گوشه صفحه)
