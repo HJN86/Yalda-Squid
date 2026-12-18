@@ -3,10 +3,24 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>SQUID YALDA | اسکویید یلدا</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="css/theme.css">
     <style>
+        .fs-btn {
+            position: fixed; top: 14px; left: 14px; z-index: 65;
+            background: rgba(18, 9, 19, 0.85);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(245, 185, 66, 0.45);
+            color: #ffe8a3; padding: 7px 12px; border-radius: 12px;
+            font-family: inherit; font-size: 0.78rem; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            transition: transform 0.15s, border-color 0.2s;
+        }
+        .fs-btn:active { transform: scale(0.94); border-color: var(--pink); }
+
         .slide { display: none; text-align: center; animation: slideAppear 0.5s ease; }
         .slide.active { display: block; }
         @keyframes slideAppear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
@@ -48,7 +62,10 @@
     </style>
 </head>
 <body>
-    <div class="container">
+    <!-- دکمه تمام صفحه -->
+    <button type="button" class="fs-btn" id="fs-btn" onclick="toggleFullscreen()">⛶ تمام‌صفحه</button>
+
+    <div class="container" style="padding-top: 56px;">
         <div class="glass-card">
             <div id="loading-view" style="text-align:center; padding:50px 0; color:var(--muted);">
                 در حال اتصال به عمارت اسکویید یلدا... ⏳
@@ -56,7 +73,6 @@
 
             <!-- اسلایدهای پیش‌نمایش -->
             <div id="slides-view" style="display:none;">
-                <!-- اسلاید ۱: همان لوگوی لیزری و پیش‌نمایش کامل -->
                 <div class="slide active">
                     <div class="hero-logo-box">
                         <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
@@ -103,7 +119,6 @@
                     <p>۴۵۶ مهمان، ۴ روز چالش، یک جایزه بزرگ در بلندترین شب سال!</p>
                 </div>
 
-                <!-- اسلاید ۲ -->
                 <div class="slide">
                     <div class="slide-icon">🔑</div>
                     <h2>چطور به فینال برسیم؟</h2>
@@ -111,7 +126,6 @@
                     <p style="color:var(--teal); font-size:0.84rem;">فینال فقط در شب یلدا (ساعت ۸ تا ۱۲ شب) برای دارندگان کلید باز است.</p>
                 </div>
 
-                <!-- اسلاید ۳ -->
                 <div class="slide">
                     <div class="slide-icon">🛡️</div>
                     <h2>قوانین مهم بقا</h2>
@@ -156,6 +170,35 @@
     <script src="js/config.js"></script>
     <script src="js/core.js"></script>
     <script>
+        /* ================= دکمه تمام صفحه ================= */
+        const fsBtn = document.getElementById('fs-btn');
+        function updateFsLabel() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            fsBtn.textContent = isFs ? '🗗 خروج از تمام‌صفحه' : '⛶ تمام‌صفحه';
+        }
+        document.addEventListener('fullscreenchange', updateFsLabel);
+        document.addEventListener('webkitfullscreenchange', updateFsLabel);
+
+        window.toggleFullscreen = () => {
+            Core.playSound(520);
+            const doc = document.documentElement;
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!fsEl) {
+                const req = doc.requestFullscreen || doc.webkitRequestFullscreen;
+                if (req) {
+                    req.call(doc).catch(() => {
+                        alert('در مرورگر این گوشی برای تمام‌صفحه شدن، از منوی مرورگر گزینه Add to Home Screen را بزنید.');
+                    });
+                } else {
+                    alert('در گوشی آیفون برای حالت تمام‌صفحه، دکمه Share پایین مرورگر را بزنید و گزینه Add to Home Screen را انتخاب کنید.');
+                }
+            } else {
+                const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                if (exit) exit.call(document);
+            }
+        };
+
+        /* ================= اسلایدها و ثبت نام ================= */
         let slideIdx = 0;
         const slides = document.querySelectorAll('.slide');
         const dots = document.querySelectorAll('.dot');
