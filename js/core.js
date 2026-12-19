@@ -119,7 +119,7 @@ window.Core = (() => {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAmbientBg);
     else initAmbientBg();
 
-    /* ================= اثرانگشت مرورگر و مشخصات دستگاه ================= */
+    /* ================= اثرانگشت مرورگر (تقویت‌شده) و مشخصات دستگاه ================= */
     function getBrowserSummary() {
         const ua = navigator.userAgent;
         let os = 'نامشخص';
@@ -141,20 +141,55 @@ window.Core = (() => {
     async function getFingerprint() {
         let cached = localStorage.getItem(LS_FP_CACHE);
         if (cached) return cached;
+
+        // ۱. امضای دقیق Canvas (گرادینت، سایه، قوس و متن برای تفکیک بیشتر)
         let canvasSig = '';
         try {
             const c = document.createElement('canvas');
+            c.width = 240; c.height = 60;
             const ctx = c.getContext('2d');
-            ctx.textBaseline = 'top'; ctx.font = '14px Arial'; ctx.fillStyle = '#ed1b76';
-            ctx.fillText('SquidYalda1405🍉', 2, 2);
-            canvasSig = c.toDataURL().slice(-60);
+            ctx.textBaseline = 'alphabetic';
+            const grad = ctx.createLinearGradient(0, 0, 240, 0);
+            grad.addColorStop(0, '#ed1b76');
+            grad.addColorStop(1, '#00a896');
+            ctx.fillStyle = grad;
+            ctx.fillRect(10, 8, 120, 18);
+            ctx.shadowBlur = 4;
+            ctx.shadowColor = '#f5b942';
+            ctx.font = '15px Arial, sans-serif';
+            ctx.fillStyle = '#ffffff';
+            ctx.fillText('SquidYalda1405🍉○△□', 12, 34);
+            ctx.beginPath();
+            ctx.arc(205, 30, 16, 0, Math.PI * 1.6);
+            ctx.strokeStyle = '#f5b942';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+            canvasSig = c.toDataURL();
+        } catch(e) {}
+
+        // ۲. مشخصات پردازنده گرافیکی (WebGL) برای تشخیص مدل دقیق چیپست گوشی‌ها
+        let webglSig = '';
+        try {
+            const glCanvas = document.createElement('canvas');
+            const gl = glCanvas.getContext('webgl') || glCanvas.getContext('experimental-webgl');
+            if (gl) {
+                const dbg = gl.getExtension('WEBGL_debug_renderer_info');
+                const vendor = dbg ? gl.getParameter(dbg.UNMASKED_VENDOR_WEBGL) : gl.getParameter(gl.VENDOR);
+                const renderer = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
+                webglSig = `${vendor || ''}|${renderer || ''}`;
+            }
         } catch(e) {}
 
         const raw = [
-            navigator.userAgent, navigator.language,
-            screen.width + 'x' + screen.height + 'x' + screen.colorDepth,
+            navigator.userAgent || '',
+            (navigator.languages && navigator.languages.length ? navigator.languages.join(',') : navigator.language) || '',
+            `${screen.width}x${screen.height}x${screen.colorDepth}x${window.devicePixelRatio || 1}`,
             navigator.hardwareConcurrency || 0,
-            Intl.DateTimeFormat().resolvedOptions().timeZone || '', canvasSig
+            navigator.deviceMemory || 0,
+            navigator.maxTouchPoints || 0,
+            Intl.DateTimeFormat().resolvedOptions().timeZone || '',
+            webglSig,
+            canvasSig
         ].join('|');
 
         let hash = '';
@@ -194,7 +229,7 @@ window.Core = (() => {
             p_username: username, p_fingerprint: fp, p_browser_info: getBrowserSummary()
         });
         if (error) return { ok: false, error: 'خطا در ارتباط با سرور' };
-        if (data.player) localStorage.setItem(LS_PLAYER_ID, data.player.id);
+        if (data && data.player) localStorage.setItem(LS_PLAYER_ID, data.player.id);
         return data;
     }
 
