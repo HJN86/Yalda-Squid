@@ -3,443 +3,1192 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>چالش روز دوم | SQUID YALDA</title>
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>روز دوم: گذر از رنگ‌ها | SQUID YALDA</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="../css/theme.css">
     <style>
-        .tut-slide { display: none; text-align: center; animation: fadeInFill 0.4s ease; }
-        .tut-slide.active { display: block; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: #080206;
+            color: #fff5f8;
+            font-family: 'Vazirmatn', system-ui, -apple-system, Tahoma, sans-serif;
+            touch-action: none;
+        }
+
+        #bgCanvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        #gameCanvas {
+            display: block;
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 5;
+            touch-action: none;
+        }
+
+        /* HUD حین بازی */
+        #hud {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0;
+            padding: 12px 14px;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 20;
+            gap: 10px;
+        }
+        .hud-box {
+            background: rgba(14, 5, 11, 0.84);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(245, 185, 66, 0.35);
+            border-radius: 14px;
+            padding: 8px 13px;
+            min-width: 138px;
+        }
+        .hud-dist {
+            font-size: 1.08rem;
+            font-weight: 900;
+            color: #f5b942;
+            text-shadow: 0 0 12px rgba(245, 185, 66, 0.35);
+        }
+        .hud-goal {
+            font-size: 0.74rem;
+            color: #d6bec7;
+            margin-top: 2px;
+        }
+        .goal-bar-wrap {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.12);
+            border-radius: 99px;
+            margin-top: 6px;
+            overflow: hidden;
+        }
+        .goal-bar-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #ed1b76, #f5b942);
+            border-radius: 99px;
+            transition: width 0.15s linear;
+        }
+
+        .hud-right {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 6px;
+            pointer-events: auto;
+        }
+        .hearts-bar {
+            background: rgba(14, 5, 11, 0.84);
+            border: 1px solid rgba(237, 27, 118, 0.5);
+            border-radius: 14px;
+            padding: 6px 12px;
+            font-size: 1rem;
+            letter-spacing: 3px;
+        }
+        .hud-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .attempt-pill {
+            background: rgba(0, 168, 150, 0.22);
+            border: 1px solid rgba(0, 168, 150, 0.55);
+            color: #a8fff4;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-size: 0.74rem;
+            font-weight: 700;
+        }
+        .mini-btn {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            padding: 5px 10px;
+            border-radius: 10px;
+            font-family: inherit;
+            font-size: 0.74rem;
+            cursor: pointer;
+        }
+
+        /* صفحه‌های پوشاننده */
+        .overlay-screen {
+            position: fixed;
+            inset: 0;
+            z-index: 30;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 18px;
+            overflow-y: auto;
+            background: radial-gradient(circle at 50% 25%, rgba(46, 9, 24, 0.9), rgba(8, 2, 6, 0.97));
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+        }
+        .overlay-screen.hidden { display: none !important; }
+
+        .game-card {
+            width: 100%;
+            max-width: 420px;
+            margin: auto;
+            background: rgba(22, 8, 16, 0.94);
+            border: 1.5px solid rgba(237, 27, 118, 0.45);
+            border-radius: 24px;
+            padding: 24px 18px;
+            text-align: center;
+            box-shadow: 0 24px 60px rgba(0,0,0,0.9), inset 0 0 28px rgba(237,27,118,0.08);
+            animation: popUp 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        @keyframes popUp {
+            from { opacity: 0; transform: scale(0.94) translateY(10px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .tut-slide { display: none; }
+        .tut-slide.active { display: block; animation: popUp 0.3s ease; }
+        .tut-icon {
+            font-size: 3.1rem;
+            margin-bottom: 8px;
+            display: inline-block;
+            filter: drop-shadow(0 0 14px rgba(245, 185, 66, 0.4));
+        }
+        .game-card h2 {
+            color: #f5b942;
+            font-size: 1.25rem;
+            margin-bottom: 10px;
+        }
+        .game-card p {
+            color: #ead6de;
+            font-size: 0.88rem;
+            line-height: 1.85;
+            margin-bottom: 12px;
+        }
+
+        .color-legend {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin: 12px 0 14px;
+        }
+        .c-dot {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            border: 2px solid rgba(255,255,255,0.38);
+            box-shadow: 0 0 12px currentColor;
+        }
+
+        .info-pill {
+            background: rgba(245, 185, 66, 0.12);
+            border: 1px solid rgba(245, 185, 66, 0.4);
+            color: #ffe8a3;
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 0.84rem;
+            line-height: 1.8;
+            margin-bottom: 12px;
+            text-align: right;
+        }
+        .teal-pill {
+            background: rgba(0, 168, 150, 0.14);
+            border: 1px solid rgba(0, 168, 150, 0.45);
+            color: #b7fff5;
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 0.84rem;
+            line-height: 1.8;
+            margin-bottom: 12px;
+            text-align: right;
+        }
+        .warn-box {
+            background: rgba(237, 27, 118, 0.13);
+            border: 1px solid rgba(237, 27, 118, 0.45);
+            border-radius: 14px;
+            padding: 10px 12px;
+            font-size: 0.83rem;
+            color: #ffc2d4;
+            line-height: 1.8;
+            text-align: right;
+        }
+
         .dots { display: flex; justify-content: center; gap: 8px; margin: 16px 0; }
         .dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: 0.3s; }
-        .dot.active { width: 24px; border-radius: 10px; background: var(--pink); box-shadow: 0 0 10px var(--pink-glow); }
+        .dot.active { width: 24px; border-radius: 10px; background: #ed1b76; }
 
-        .play-top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 0.85rem; }
-        .mute-mini {
-            background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
-            color: #fff; padding: 4px 10px; border-radius: 10px; font-family: inherit; font-size: 0.8rem; cursor: pointer;
+        .btn-full {
+            width: 100%;
+            padding: 13px 16px;
+            border-radius: 14px;
+            font-family: inherit;
+            font-size: 0.96rem;
+            font-weight: 800;
+            cursor: pointer;
         }
-        .timer-bar-bg { width: 100%; height: 10px; background: rgba(255,255,255,0.1); border-radius: 10px; overflow: hidden; margin-bottom: 12px; }
-        .timer-bar-fill { height: 100%; width: 100%; background: linear-gradient(90deg, var(--teal), var(--pink)); transition: width 0.25s linear; }
-        .danger-pulse { animation: pulseDanger 0.55s infinite; }
-        @keyframes pulseDanger { 0%,100%{transform:scale(1)} 50%{transform:scale(1.12); color:#ff3366;} }
 
-        .q-img-box {
-            width: 100%; height: 215px; border-radius: 16px; overflow: hidden;
-            background: rgba(0, 0, 0, 0.65); border: 1.5px solid rgba(245, 185, 66, 0.38);
-            margin-bottom: 12px; display: flex; align-items: center; justify-content: center; position: relative;
+        .go-stats {
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0,0,0,0.45);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 16px;
+            padding: 13px;
+            margin: 14px 0 16px;
         }
-        .q-img-box img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; animation: fadeInFill 0.25s ease; }
+        .go-stats small { display: block; font-size: 0.76rem; color: #bca3ad; margin-bottom: 4px; }
+        .go-stats strong { font-size: 1.35rem; color: #fff; }
+        .go-stats .gold strong { color: #f5b942; }
 
-        .q-title { font-size: 1rem; text-align: center; color: #fff; margin-bottom: 14px; line-height: 1.6; font-weight: 700; }
-
-        .picker-area { display: flex; flex-direction: column; align-items: center; gap: 12px; }
-        .num-dial {
-            display: flex; flex-direction: column; align-items: center;
-            background: rgba(0, 0, 0, 0.45); border: 1.5px solid rgba(237, 27, 118, 0.45);
-            border-radius: 18px; padding: 8px 28px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.5), inset 0 0 15px rgba(237,27,118,0.1);
+        .vis-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 14px;
         }
-        .dial-btn {
-            background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(245, 185, 66, 0.35);
-            color: var(--gold); width: 76px; height: 36px; border-radius: 10px;
-            font-size: 1.15rem; cursor: pointer; display: flex; align-items: center; justify-content: center;
-        }
-        .dial-btn:active { background: var(--pink); color: #fff; transform: scale(0.94); }
-        .dial-value { font-size: 2.35rem; font-weight: 900; color: #fff; margin: 6px 0; min-width: 50px; text-align: center; text-shadow: 0 0 16px rgba(245, 185, 66, 0.65); }
-
-        .feedback-banner {
-            display: none; text-align: center; padding: 10px; border-radius: 12px;
-            background: rgba(0, 168, 150, 0.22); border: 1px solid var(--teal);
-            color: #9bf7ec; font-size: 0.9rem; font-weight: bold; margin-top: 10px;
+        .status-note {
+            font-size: 0.8rem;
+            color: #c8b0b9;
+            margin-top: 10px;
         }
     </style>
 </head>
 <body>
-    <div class="container">
-        <div class="glass-card">
-            <div id="g-loading" style="text-align:center; padding:45px 0; color:var(--muted);">
-                در حال بررسی مجوز ورود... ⏳
-            </div>
 
-            <!-- ۱. توضیح اسلایدی بازی -->
-            <div id="g-tutorial" style="display:none;">
-                <div class="tut-slide active">
-                    <div style="font-size:3.2rem; margin-bottom:10px; animation:slowFloat 3s infinite;">🔍</div>
-                    <h2 style="color:var(--gold); margin-bottom:8px;">چالش روز دوم: چشمان تیزبین</h2>
-                    <p style="font-size:0.9rem; color:#e5d3da; line-height:1.8;">
-                        در این مرحله، <strong>دو تصویر مرموز</strong> به صورت پشت سر هم به شما نمایش داده می‌شود. باید با دقت به هر تصویر نگاه کنید و موارد خواسته‌شده را بشمارید!
-                    </p>
-                </div>
+    <canvas id="bgCanvas"></canvas>
+    <canvas id="gameCanvas"></canvas>
 
-                <div class="tut-slide">
-                    <div style="font-size:3.2rem; margin-bottom:10px; animation:slowFloat 3s infinite;">🔢</div>
-                    <h2 style="color:var(--gold); margin-bottom:8px;">نحوه ثبت پاسخ و زمان</h2>
-                    <p style="font-size:0.9rem; color:#e5d3da; line-height:1.8;">
-                        برای هر تصویر فقط <strong>۴۰ ثانیه</strong> وقت دارید. با دکمه‌های بالا (▲) و پایین (▼) عدد درست را بین ۰ تا ۹ انتخاب کنید و دکمه تأیید را بزنید.
-                    </p>
-                </div>
-
-                <div class="tut-slide">
-                    <div style="font-size:3.2rem; margin-bottom:10px; animation:slowFloat 3s infinite;">🔑</div>
-                    <h2 style="color:var(--gold); margin-bottom:8px;">شرط بردن کلید</h2>
-                    <p style="font-size:0.9rem; color:#e5d3da; line-height:1.8;">
-                        باید به <strong>هر دو سوال</strong> درست جواب بدهید. اگر سوال اول را اشتباه بزنید یا وقت تمام شود، همان لحظه حذف می‌شوید!
-                    </p>
-                </div>
-
-                <div class="dots" id="tut-dots">
-                    <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
-                </div>
-                <button class="btn-pink" id="tut-btn" onclick="nextTutSlide()">ادامه ←</button>
-            </div>
-
-            <!-- ۲. محیط مسابقه -->
-            <div id="g-play" style="display:none;">
-                <div class="play-top-bar">
-                    <span id="q-counter" style="color:var(--gold); font-weight:bold;">سوال ۱ از ۲</span>
-                    <button class="mute-mini" id="music-btn" onclick="toggleMusic()">🔊 موزیک</button>
-                    <span id="time-left" style="color:var(--pink); font-weight:800;">۴۰ ثانیه</span>
-                </div>
-
-                <div class="timer-bar-bg"><div class="timer-bar-fill" id="time-bar"></div></div>
-
-                <div class="q-img-box" id="q-img-box">
-                    <img id="q-img" alt="تصویر سوال">
-                    <div id="q-img-fallback" style="display:none; color:var(--muted); font-size:0.85rem; padding:20px; text-align:center;"></div>
-                </div>
-
-                <div class="q-title" id="q-text">...</div>
-
-                <div class="picker-area">
-                    <div class="num-dial">
-                        <button type="button" class="dial-btn" onclick="changeNum(1)" aria-label="افزایش">▲</button>
-                        <div class="dial-value" id="dial-val">۰</div>
-                        <button type="button" class="dial-btn" onclick="changeNum(-1)" aria-label="کاهش">▼</button>
-                    </div>
-                    <button type="button" class="btn-pink" id="submit-ans-btn" onclick="submitAnswer()">تأیید پاسخ ✓</button>
-                </div>
-
-                <div class="feedback-banner" id="feedback-banner">✨ آفرین! درست بود. آماده سوال دوم...</div>
-            </div>
-
-            <!-- ۳. صفحه برد -->
-            <div id="g-win" style="display:none; text-align:center;">
-                <div class="key-anim-wrap">
-                    <svg width="110" height="110" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-                        <defs>
-                            <linearGradient id="keyGold" x1="0" y1="0" x2="1" y2="1">
-                                <stop offset="0%" stop-color="#ffe57f"/><stop offset="50%" stop-color="#f5b942"/><stop offset="100%" stop-color="#c97d10"/>
-                            </linearGradient>
-                        </defs>
-                        <circle cx="40" cy="44" r="22" fill="none" stroke="url(#keyGold)" stroke-width="9"/>
-                        <circle cx="40" cy="44" r="8" fill="#ed1b76"/>
-                        <path d="M 56 58 L 98 100 M 84 86 L 96 74 M 74 76 L 84 66" stroke="url(#keyGold)" stroke-width="9" stroke-linecap="round"/>
-                    </svg>
-                </div>
-                <h2 style="color:var(--gold); margin-bottom:10px;">شما کلید فینال را دریافت کردید!</h2>
-                <p style="font-size:0.88rem; color:#e2cfd6; line-height:1.75; margin-bottom:18px;">
-                    آیا اسمت رو در لیست کسانی که کلید را گرفته‌اند برای بقیه نمایش بدهیم؟
-                </p>
-                <div style="display:flex; gap:10px;">
-                    <button class="btn-pink" onclick="chooseVisibility(true)">بله، نمایش بده ✨</button>
-                    <button class="btn-outline" onclick="chooseVisibility(false)">خیر، مخفی بماند</button>
-                </div>
-            </div>
-
-            <!-- ۴. صفحه باخت + شمارش معکوس روز سوم -->
-            <div id="g-lose" style="display:none; text-align:center;">
-                <div style="font-size:3.6rem; margin-bottom:8px;">💔</div>
-                <h2 style="color:var(--pink); margin-bottom:8px;">متأسفانه باختید!</h2>
-                <p id="lose-reason" style="font-size:0.88rem; color:var(--muted); line-height:1.75;">
-                    شانس امروز تمام شد. فردا درِ روز سوم باز می‌شود و یک فرصت دیگر دارید:
-                </p>
-                <div class="countdown-grid" id="lose-cd"></div>
-                <button class="btn-teal" onclick="Core.go('countdown.html')">مشاهده لیست دارندگان کلید</button>
+    <!-- HUD حین بازی -->
+    <div id="hud">
+        <div class="hud-box">
+            <div class="hud-dist"><span id="score-el">۰</span> <small style="font-size:0.75rem; color:#d6bec7;">از ۵۰۰ متر</small></div>
+            <div class="hud-goal">بهترین دست شما: <span id="best-el">۰</span> متر</div>
+            <div class="goal-bar-wrap"><div class="goal-bar-fill" id="goal-fill"></div></div>
+        </div>
+        <div class="hud-right">
+            <div class="hearts-bar" id="hearts-el">❤️❤️❤️</div>
+            <div class="hud-meta-row">
+                <span class="attempt-pill" id="attempt-el">فرصت ۱ از ۲</span>
+                <button type="button" class="mini-btn" id="music-btn" onclick="toggleAudio()">🔊 صدا</button>
             </div>
         </div>
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="../js/config.js"></script>
-    <script src="../js/core.js"></script>
-    <script>
-        const GAME_DAY = 2;
-        const SECONDS_PER_QUESTION = 40;
-        const PREFERRED_EXTS = ['webp', 'jpg', 'png', 'jpeg'];
+    <!-- ۰. صفحه بررسی ورود -->
+    <div class="overlay-screen" id="loading-screen">
+        <div class="game-card">
+            <div class="tut-icon">△</div>
+            <h2>چالش روز دوم</h2>
+            <p>در حال بررسی مجوز ورود و آماده‌سازی بازی...</p>
+        </div>
+    </div>
 
-        const ALL_QUESTIONS = [
-            { img: 'h1', text: 'در تصویر چندتا بابانوئل وجود دارد؟', answer: 1 },
-            { img: 'h2', text: 'در تصویر چندتا قلب وجود دارد؟', answer: 3 },
-            { img: 'h3', text: 'در تصویر چندتا روح کوچولو وجود دارد؟', answer: 3 },
-            { img: 'h4', text: 'در تصویر چندتا بابانوئل بدون ریش وجود دارد؟', answer: 1 },
-            { img: 'h5', text: 'در تصویر چندتا درخت بدون تزئین وجود دارد؟', answer: 3 },
-            { img: 'h6', text: 'در تصویر چندتا خرچنگ وجود دارد؟', answer: 4 },
-            { img: 'h7', text: 'در تصویر چندتا گربه چکمه پوش وجود دارد؟', answer: 1 },
-            { img: 'h8', text: 'در تصویر چندتا تخم مرغ وجود دارد؟', answer: 4 }
-        ];
+    <!-- ۱. صفحه توضیحات کامل اسلایدی -->
+    <div class="overlay-screen hidden" id="tutorial-screen">
+        <div class="game-card">
+            <div class="tut-slide active">
+                <div class="tut-icon">🍉</div>
+                <h2>چالش رنگ‌های یلدا (روز دوم)</h2>
+                <p>
+                    گوی یلدایی را بالا ببرید و فقط از بخشِ <strong>هم‌رنگِ گوی خودتان</strong> از میان چرخنده‌ها و موانع عبور کنید.
+                </p>
+                <div class="color-legend">
+                    <div class="c-dot" style="background:#ff1755; color:#ff1755;"></div>
+                    <div class="c-dot" style="background:#1ee63a; color:#1ee63a;"></div>
+                    <div class="c-dot" style="background:#ffd000; color:#ffd000;"></div>
+                    <div class="c-dot" style="background:#2667ff; color:#2667ff;"></div>
+                </div>
+                <div class="info-pill">
+                    🏁 <strong>شرط برنده شدن:</strong><br>
+                    برای برنده شدن در چالش امروز و دریافت <strong>کلید فینال شب یلدا</strong>، باید به مسافت <strong>۵۰۰ متر</strong> برسید!
+                </div>
+            </div>
 
-        /* ================= موتور موسیقی سه‌لایه ================= */
-        let mCtx = null, mMaster = null, mTimer = null, noiseBuf = null, isMusicMuted = false;
+            <div class="tut-slide">
+                <div class="tut-icon">☝️</div>
+                <h2>کنترل گوی و تغییر رنگ</h2>
+                <div class="teal-pill">
+                    • <strong>بالا رفتن:</strong> انگشت خود را روی صفحه <strong>نگه دارید</strong>.<br>
+                    • <strong>پایین آمدن:</strong> انگشت را رها کنید تا گوی آرام پایین بیاید.<br>
+                    • <strong>تغییر رنگ:</strong> با عبور از گوی‌های ۴رنگ، رنگ گوی شما عوض می‌شود؛ حواستان به رنگ جدیدتان باشد!
+                </div>
+                <p style="font-size:0.84rem; color:#d8c2cb;">
+                    امتیاز و پیشرفت شما بر اساس <strong>حداکثر ارتفاع طی‌شده (تا ۵۰۰ متر)</strong> محاسبه می‌شود.
+                </p>
+            </div>
 
-        function initMusicEngine() {
-            const AC = window.AudioContext || window.webkitAudioContext;
-            if (!AC) return false;
-            if (!mCtx) {
-                mCtx = new AC();
-                mMaster = mCtx.createGain();
-                mMaster.gain.value = isMusicMuted ? 0 : 0.7;
-                mMaster.connect(mCtx.destination);
-            }
-            if (mCtx.state === 'suspended') mCtx.resume();
-            return true;
-        }
-        function getNoiseBuf() {
-            if (noiseBuf) return noiseBuf;
-            const len = Math.floor(mCtx.sampleRate * 0.05);
-            noiseBuf = mCtx.createBuffer(1, len, mCtx.sampleRate);
-            const d = noiseBuf.getChannelData(0);
-            for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
-            return noiseBuf;
-        }
-        function playPluck(freq, time) {
-            const o = mCtx.createOscillator(), f = mCtx.createBiquadFilter(), g = mCtx.createGain();
-            o.type = 'triangle'; o.frequency.setValueAtTime(freq, time);
-            f.type = 'lowpass'; f.frequency.setValueAtTime(1750, time); f.frequency.exponentialRampToValueAtTime(420, time + 0.35);
-            g.gain.setValueAtTime(0.001, time); g.gain.linearRampToValueAtTime(0.065, time + 0.015); g.gain.exponentialRampToValueAtTime(0.0008, time + 0.36);
-            o.connect(f); f.connect(g); g.connect(mMaster); o.start(time); o.stop(time + 0.38);
-        }
-        function playBass(freq, time) {
-            const o = mCtx.createOscillator(), g = mCtx.createGain();
-            o.type = 'sine'; o.frequency.setValueAtTime(freq, time);
-            g.gain.setValueAtTime(0.001, time); g.gain.linearRampToValueAtTime(0.11, time + 0.03); g.gain.exponentialRampToValueAtTime(0.001, time + 0.48);
-            o.connect(g); g.connect(mMaster); o.start(time); o.stop(time + 0.5);
-        }
-        function playKick(time) {
-            const o = mCtx.createOscillator(), g = mCtx.createGain();
-            o.type = 'sine'; o.frequency.setValueAtTime(115, time); o.frequency.exponentialRampToValueAtTime(42, time + 0.12);
-            g.gain.setValueAtTime(0.15, time); g.gain.exponentialRampToValueAtTime(0.001, time + 0.14);
-            o.connect(g); g.connect(mMaster); o.start(time); o.stop(time + 0.15);
-        }
-        function playHat(time) {
-            const src = mCtx.createBufferSource(), flt = mCtx.createBiquadFilter(), g = mCtx.createGain();
-            src.buffer = getNoiseBuf(); flt.type = 'highpass'; flt.frequency.value = 6500;
-            g.gain.setValueAtTime(0.02, time); g.gain.exponentialRampToValueAtTime(0.0001, time + 0.04);
-            src.connect(flt); flt.connect(g); g.connect(mMaster); src.start(time); src.stop(time + 0.045);
-        }
-        function startBgMusic() {
-            stopBgMusic();
-            if (!initMusicEngine()) return;
-            const arp = [329.63, 493.88, 523.25, 493.88, 392.00, 349.23, 329.63, 246.94, 329.63, 493.88, 523.25, 659.25, 523.25, 493.88, 349.23, 329.63];
-            const bass = { 0: 82.41, 4: 82.41, 8: 87.31, 12: 73.42 };
-            let step = 0;
-            const runStep = () => {
-                if (!mCtx) return;
-                const t = mCtx.currentTime + 0.02;
-                const s = step % 16;
-                playPluck(arp[s], t);
-                if (bass[s]) playBass(bass[s], t);
-                if (s === 0 || s === 6 || s === 8 || s === 14) playKick(t);
-                if (s % 2 === 1) playHat(t);
-                step++;
-            };
-            runStep();
-            mTimer = setInterval(runStep, 235);
-        }
-        function stopBgMusic() { clearInterval(mTimer); mTimer = null; }
-        window.toggleMusic = () => {
-            isMusicMuted = !isMusicMuted;
-            if (mMaster && mCtx) mMaster.gain.setTargetAtTime(isMusicMuted ? 0 : 0.7, mCtx.currentTime, 0.04);
-            document.getElementById('music-btn').textContent = isMusicMuted ? '🔇 بی‌صدا' : '🔊 موزیک';
-        };
+            <div class="tut-slide">
+                <div class="tut-icon">❤️</div>
+                <h2>قوانین ۲ فرصت و هشدار مهم</h2>
+                <div class="info-pill">
+                    🎯 شما در مجموع <strong>۲ فرصت (۲ دست بازی)</strong> دارید و در هر دست <strong>۳ جان (❤️❤️❤️)</strong> در اختیارتان است.<br>
+                    • اگر در دست اول هر ۳ جان تمام شود، <strong>یک فرصت دیگر</strong> خواهید داشت.<br>
+                    • اگر در هر دو فرصت ببازید، شانس روز دوم شما به پایان می‌رسد.
+                </div>
+                <div class="warn-box">
+                    ⚠️ <strong>هشدار مهم:</strong> پس از زدن دکمه شروع، به هیچ عنوان صفحه را <strong>رفرش نکنید و نبندید</strong>؛ در غیر این صورت شانس امروز شما بدون بازگشت می‌سوزد!
+                </div>
+            </div>
 
-        /* ================= پیش‌بارگذاری هوشمند و بهینه تصاویر ================= */
-        let stateData = null, selectedQuestions = [], currentIdx = 0, selectedNum = 0, timeLeft = SECONDS_PER_QUESTION;
-        let timerInt = null, isLockedInput = true, tutIdx = 0;
+            <div class="dots" id="tut-dots">
+                <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
+            </div>
+            <button type="button" class="btn-pink btn-full" id="tut-next-btn" onclick="nextTutSlide()">ادامه ←</button>
+        </div>
+    </div>
 
-        function pickTwoRandomQuestions() {
-            const copy = [...ALL_QUESTIONS];
-            for (let i = copy.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [copy[i], copy[j]] = [copy[j], copy[i]];
-            }
-            return copy.slice(0, 2);
-        }
+    <!-- ۲. صفحه بین دو فرصت (وقتی فرصت اول تمام می‌شود) -->
+    <div class="overlay-screen hidden" id="attempt-over-screen">
+        <div class="game-card">
+            <div style="font-size:3.2rem; margin-bottom:6px;">⚡</div>
+            <h2>فرصت اول تمام شد!</h2>
+            <p>هر ۳ جان شما در دست اول از دست رفت، اما هنوز یک شانس دیگر دارید.</p>
+            <div class="go-stats">
+                <div>
+                    <small>مسافت دست اول</small>
+                    <strong id="att1-score">۰ متر</strong>
+                </div>
+                <div class="gold">
+                    <small>هدف نهایی</small>
+                    <strong>۵۰۰ متر</strong>
+                </div>
+            </div>
+            <div class="teal-pill" style="text-align:center;">
+                ❤️ <strong>۱ فرصت دیگر با ۳ جان کامل</strong> باقی مانده است!
+            </div>
+            <button type="button" class="btn-teal btn-full" onclick="startSecondAttempt()">شروع فرصت دوم ↺</button>
+        </div>
+    </div>
 
-        function preloadOne(q) {
-            q.preloadPromise = new Promise(resolve => {
-                let i = 0;
-                const im = new Image();
-                function tryNext() {
-                    if (i >= PREFERRED_EXTS.length) { q.resolvedSrc = null; resolve(false); return; }
-                    const ext = PREFERRED_EXTS[i++];
-                    im.src = `../assets/images/${q.img}.${ext}`;
-                }
-                im.onload = () => {
-                    q.resolvedSrc = im.src;
-                    q.preloadedImg = im;
-                    const foundExt = im.src.split('.').pop().toLowerCase();
-                    const idxExt = PREFERRED_EXTS.indexOf(foundExt);
-                    if (idxExt > 0) { PREFERRED_EXTS.splice(idxExt, 1); PREFERRED_EXTS.unshift(foundExt); }
-                    resolve(true);
-                };
-                im.onerror = tryNext;
-                tryNext();
-            });
-            return q.preloadPromise;
-        }
+    <!-- ۳. صفحه برد (رسیدن به ۵۰۰ متر) -->
+    <div class="overlay-screen hidden" id="win-screen">
+        <div class="game-card">
+            <div class="key-anim-wrap" style="margin: 0 auto 10px;">
+                <svg viewBox="0 0 120 120" width="96" height="96" style="overflow:visible;">
+                    <circle class="fade-fill" cx="42" cy="60" r="22" fill="rgba(245,185,66,0.18)"/>
+                    <circle class="draw-line" cx="42" cy="60" r="22" fill="none" stroke="#f5b942" stroke-width="5" stroke-linecap="round"/>
+                    <circle class="draw-line" cx="42" cy="60" r="9" fill="none" stroke="#ed1b76" stroke-width="4"/>
+                    <path class="draw-line" d="M64 60 L106 60 M92 60 L92 75 M104 60 L104 72" fill="none" stroke="#f5b942" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <h2 style="color:#f5b942;">تبریک! ۵۰۰ متر فتح شد! 🏆</h2>
+            <p>
+                شما چالش روز دوم را با موفقیت پشت سر گذاشتید و <strong>کلید فینال شب یلدا</strong> را به دست آوردید!
+            </p>
+            <div class="info-pill" id="win-save-msg" style="text-align:center;">
+                در حال ثبت پیروزی در سرور...
+            </div>
+            <div id="win-vis-box" style="display:none;">
+                <p style="font-size:0.86rem; color:#ffe8a3; margin-bottom:6px;">
+                    آیا مایلید نام شما در <strong>لیست برندگان کلید فینال</strong> نمایش داده شود؟
+                </p>
+                <div class="vis-actions">
+                    <button type="button" class="btn-teal btn-full vis-btn" onclick="chooseVisibility(true)">بله، نامم نمایش داده شود ✅</button>
+                    <button type="button" class="btn-outline btn-full vis-btn" onclick="chooseVisibility(false)">خیر، ناشناس بمانم 🕶️</button>
+                </div>
+            </div>
+        </div>
+    </div>
 
-        async function preloadSelectedImages() {
-            await preloadOne(selectedQuestions[0]);
-            preloadOne(selectedQuestions[1]);
-        }
+    <!-- ۴. صفحه باخت نهایی (پس از اتمام هر ۲ فرصت) -->
+    <div class="overlay-screen hidden" id="gameover-screen">
+        <div class="game-card">
+            <div style="font-size:3.2rem; margin-bottom:6px;">💔</div>
+            <h2 style="color:#ed1b76;">هر ۲ فرصت به پایان رسید!</h2>
+            <p style="font-size:0.86rem; color:#cfb6c0;">
+                در هر دو دست بازی هر ۳ جان خود را از دست دادید و شانس روز دوم تمام شد.
+            </p>
+            <div class="go-stats">
+                <div>
+                    <small>بهترین مسافت امروز</small>
+                    <strong id="go-score">۰ متر</strong>
+                </div>
+                <div class="gold">
+                    <small>هدف مورد نیاز</small>
+                    <strong>۵۰۰ متر</strong>
+                </div>
+            </div>
+            <p id="loss-save-status" class="status-note">در حال ثبت نتیجه در سرور...</p>
+            <div id="loss-countdown" style="margin: 14px 0;"></div>
+            <button type="button" class="btn-outline btn-full" onclick="Core.go('countdown.html')">مشاهده صفحه شمارش معکوس ←</button>
+        </div>
+    </div>
 
-        window.nextTutSlide = () => {
-            Core.playSound(540);
-            const slides = document.querySelectorAll('.tut-slide');
-            const dots = document.querySelectorAll('#tut-dots .dot');
-            if (tutIdx < slides.length - 1) {
-                slides[tutIdx].classList.remove('active');
-                dots[tutIdx].classList.remove('active');
-                tutIdx++;
-                slides[tutIdx].classList.add('active');
-                dots[tutIdx].classList.add('active');
-                if (tutIdx === slides.length - 1) document.getElementById('tut-btn').textContent = 'شروع چالش! ○ △ □';
-            } else {
-                startGamePlay();
-            }
-        };
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../js/config.js"></script>
+<script src="../js/core.js"></script>
+<script>
+(() => {
+    const GAME_DAY = 2;
+    const WIN_METERS = 500;
+    const MAX_ATTEMPTS = 2;
 
-        function startGamePlay() {
-            Core.playSquidChime();
-            localStorage.setItem(`sy_quiz_locked_${GAME_DAY}`, '1');
-            startBgMusic();
-            document.getElementById('g-tutorial').style.display = 'none';
-            document.getElementById('g-play').style.display = 'block';
-            loadQuestion(0);
-        }
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+    let W = 0, H = 0, dpr = 1;
 
-        function startQuestionTimer() {
-            clearInterval(timerInt);
-            const tl = document.getElementById('time-left');
-            timerInt = setInterval(() => {
-                timeLeft--;
-                tl.textContent = `${Core.toFa(timeLeft)} ثانیه`;
-                document.getElementById('time-bar').style.width = `${(timeLeft / SECONDS_PER_QUESTION) * 100}%`;
-                if (timeLeft <= 10 && timeLeft > 0) {
-                    tl.classList.add('danger-pulse');
-                    Core.playSound(780, 'sine', 0.04, 0.02);
-                }
-                if (timeLeft <= 0) {
-                    clearInterval(timerInt);
-                    endQuiz(false, 'زمان شما برای پاسخ به این تصویر به پایان رسید!');
-                }
-            }, 1000);
-        }
+    function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        if (ball) ball.x = W / 2;
+    }
 
-        async function loadQuestion(idx) {
-            clearInterval(timerInt);
-            currentIdx = idx; selectedNum = 0; timeLeft = SECONDS_PER_QUESTION;
-            isLockedInput = true;
+    const toFa = (v) => (window.Core && Core.toFa) ? Core.toFa(v) : String(v);
 
-            const q = selectedQuestions[idx];
-            document.getElementById('q-counter').textContent = `سوال ${Core.toFa(idx + 1)} از ${Core.toFa(selectedQuestions.length)}`;
-            document.getElementById('q-text').textContent = q.text;
-            document.getElementById('dial-val').textContent = Core.toFa(selectedNum);
-            document.getElementById('feedback-banner').style.display = 'none';
-            document.getElementById('submit-ans-btn').disabled = true;
+    // ۴ رنگ کاملاً متمایز: قرمز/سرخابی، سبز خالص، طلایی/زرد، آبی پررنگ
+    const COLORS = ['#ff1755', '#1ee63a', '#ffd000', '#2667ff'];
 
-            const tl = document.getElementById('time-left');
-            tl.classList.remove('danger-pulse');
-            tl.textContent = `${Core.toFa(timeLeft)} ثانیه`;
-            document.getElementById('time-bar').style.width = '100%';
+    /* ================= صدا و موزیک ================= */
+    let aCtx = null, isMuted = false, musicTimer = null;
+    function initAudio() {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return false;
+        if (!aCtx) aCtx = new AC();
+        if (aCtx.state === 'suspended') aCtx.resume();
+        return true;
+    }
+    function playSfx(freq, type = 'sine', dur = 0.1, vol = 0.07, endFreq = null) {
+        if (isMuted || !initAudio()) return;
+        try {
+            const o = aCtx.createOscillator(), g = aCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, aCtx.currentTime);
+            if (endFreq) o.frequency.exponentialRampToValueAtTime(endFreq, aCtx.currentTime + dur);
+            g.gain.setValueAtTime(vol, aCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, aCtx.currentTime + dur);
+            o.connect(g); g.connect(aCtx.destination);
+            o.start(); o.stop(aCtx.currentTime + dur);
+        } catch(e) {}
+    }
+    function startMusic() {
+        stopMusic();
+        if (!initAudio()) return;
+        const notes = [329.63, 493.88, 523.25, 493.88, 392.00, 349.23, 329.63, 246.94];
+        let step = 0;
+        musicTimer = setInterval(() => {
+            if (isMuted || !aCtx) return;
+            const now = aCtx.currentTime;
+            const o = aCtx.createOscillator(), g = aCtx.createGain();
+            o.type = 'triangle'; o.frequency.setValueAtTime(notes[step % notes.length], now);
+            g.gain.setValueAtTime(0.024, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            o.connect(g); g.connect(aCtx.destination); o.start(now); o.stop(now + 0.26);
+            if (step % 4 === 0) playSfx(90, 'sine', 0.12, 0.045, 42);
+            step++;
+        }, 260);
+    }
+    function stopMusic() { clearInterval(musicTimer); musicTimer = null; }
+    window.toggleAudio = () => {
+        isMuted = !isMuted;
+        document.getElementById('music-btn').textContent = isMuted ? '🔇 بی‌صدا' : '🔊 صدا';
+    };
 
-            const imgEl = document.getElementById('q-img');
-            const fbEl = document.getElementById('q-img-fallback');
-            imgEl.style.display = 'none';
-            fbEl.textContent = 'در حال دریافت تصویر... ⏳';
-            fbEl.style.display = 'block';
+    /* ================= وضعیت و متغیرهای بازی ================= */
+    let state = 'GATE'; // GATE | MENU | PLAYING | ROUND_OVER | WON | GAMEOVER
+    let runLocked = false;
+    let currentAttempt = 1;
+    let bestTodayMeters = 0;
 
-            if (q.preloadPromise) await q.preloadPromise;
+    let lives = 3, maxClimbPx = 0, meters = 0, cameraY = 0;
+    let startY = 0, finishLineY = 0;
+    let isHolding = false, waitingFirstHold = true, invulnTimer = 0, hitStop = 0, shakeTime = 0;
 
-            if (q.resolvedSrc) {
-                imgEl.src = q.resolvedSrc;
-                imgEl.style.display = 'block';
-                fbEl.style.display = 'none';
-            } else {
-                fbEl.textContent = `تصویر (${q.img}) یافت نشد.`;
-            }
+    const ball = { x: 0, y: 0, vy: 0, r: 10, colorIdx: 0, trail: [] };
 
-            isLockedInput = false;
-            document.getElementById('submit-ans-btn').disabled = false;
-            startQuestionTimer();
-        }
+    let obstacles = [], switchers = [], particles = [], floaters = [];
+    let highestTopEdgeY = 0;
+    let snow = Array.from({ length: 38 }, () => ({
+        x: Math.random() * 600, y: Math.random() * 900, r: Math.random() * 2 + 0.8, sp: Math.random() * 35 + 18
+    }));
 
-        window.changeNum = (delta) => {
-            if (isLockedInput) return;
-            const next = Math.max(0, Math.min(9, selectedNum + delta));
-            if (next !== selectedNum) {
-                selectedNum = next;
-                document.getElementById('dial-val').textContent = Core.toFa(selectedNum);
-                Core.playSound(480 + selectedNum * 35, 'sine', 0.07, 0.05);
-            }
-        };
+    window.addEventListener('resize', resize);
+    resize();
 
-        window.submitAnswer = () => {
-            if (isLockedInput) return;
-            isLockedInput = true;
-            clearInterval(timerInt);
-            document.getElementById('submit-ans-btn').disabled = true;
-
-            const q = selectedQuestions[currentIdx];
-            if (selectedNum !== q.answer) {
-                endQuiz(false, 'پاسخ شما اشتباه بود! شانس امروز سوخت.');
+    /* ================= گیت امنیتی و بررسی ورود ================= */
+    async function initGate() {
+        try {
+            const serverState = await Core.fetchState();
+            if (!serverState) return; // روی دسکتاپ قفل خودکار Core اجرا شده است
+            if (!serverState.player) {
+                Core.go('index.html');
                 return;
             }
-            if (currentIdx === 0) {
-                Core.playSound(760, 'triangle', 0.18, 0.08);
-                document.getElementById('feedback-banner').style.display = 'block';
-                setTimeout(() => loadQuestion(1), 1000);
-            } else {
-                endQuiz(true);
+
+            const status = serverState.player['day' + GAME_DAY + '_status'];
+            const authDay = sessionStorage.getItem('sy_authorized_day');
+            const isLocked = localStorage.getItem('sy_quiz_locked_' + GAME_DAY) === '1';
+
+            if (serverState.active_day !== GAME_DAY || status !== 'started' || authDay !== String(GAME_DAY) || isLocked) {
+                Core.go('countdown.html');
+                return;
             }
+
+            document.getElementById('loading-screen').classList.add('hidden');
+            document.getElementById('tutorial-screen').classList.remove('hidden');
+            state = 'MENU';
+        } catch (err) {
+            console.error(err);
+            Core.go('countdown.html');
+        }
+    }
+    initGate();
+
+    /* ================= آموزش اسلایدی ================= */
+    let tutIdx = 0;
+    window.nextTutSlide = () => {
+        if (state !== 'MENU') return;
+        playSfx(540);
+        const slides = document.querySelectorAll('.tut-slide');
+        const dots = document.querySelectorAll('#tut-dots .dot');
+        if (tutIdx < slides.length - 1) {
+            slides[tutIdx].classList.remove('active');
+            dots[tutIdx].classList.remove('active');
+            tutIdx++;
+            slides[tutIdx].classList.add('active');
+            dots[tutIdx].classList.add('active');
+            if (tutIdx === slides.length - 1) {
+                document.getElementById('tut-next-btn').textContent = 'شروع بازی! ○ △ □';
+            }
+        } else {
+            // ثبت قفل ضدرفرش در لحظه شروع بازی
+            localStorage.setItem('sy_quiz_locked_' + GAME_DAY, '1');
+            document.getElementById('tutorial-screen').classList.add('hidden');
+            currentAttempt = 1;
+            startNewRun();
+        }
+    };
+
+    window.startSecondAttempt = () => {
+        if (state !== 'ROUND_OVER' || runLocked) return;
+        playSfx(620, 'triangle', 0.14, 0.08);
+        document.getElementById('attempt-over-screen').classList.add('hidden');
+        currentAttempt = 2;
+        startNewRun();
+    };
+
+    function normAngle(a) {
+        const twoPi = Math.PI * 2;
+        return ((a % twoPi) + twoPi) % twoPi;
+    }
+
+    function addParticles(x, y, color, count = 16, speed = 200) {
+        for (let i = 0; i < count; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const sp = Math.random() * speed + 40;
+            particles.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: Math.random() * 3.2 + 1.5, color, life: 1, decay: 1.4 + Math.random() });
+        }
+    }
+    function addFloater(x, y, text, color = '#ffd000') {
+        floaters.push({ x, y, text, color, life: 1 });
+    }
+
+    /* ================= ساخت موانع ================= */
+    const OBS_TYPES = ['ring', 'square', 'windmill', 'double_ring', 'pulse_ring', 'bars'];
+
+    function createObstacle(diffLevel, forcedType = null) {
+        const pool = diffLevel < 1 ? ['ring', 'square', 'windmill'] : OBS_TYPES;
+        const type = forcedType || pool[Math.floor(Math.random() * pool.length)];
+        const baseSpeed = 0.94 + Math.min(0.55, diffLevel * 0.06);
+        const dir = Math.random() < 0.5 ? 1 : -1;
+        const cx = W / 2;
+
+        if (type === 'ring') {
+            const r = Math.min(108, W * 0.285);
+            return {
+                type, x: cx, y: 0, r, thickness: 13,
+                angle: Math.random() * Math.PI * 2, rotSpeed: dir * baseSpeed,
+                extentY: r + 8, safePad: r + 52
+            };
+        }
+        if (type === 'double_ring') {
+            const rOuter = Math.min(160, W * 0.435);
+            const ringGap = Math.min(88, Math.max(76, rOuter * 0.56));
+            const rInner = rOuter - ringGap;
+            return {
+                type, x: cx, y: 0, rOuter, rInner, thickness: 12,
+                angle: Math.random() * Math.PI * 2, angle2: Math.random() * Math.PI * 2,
+                rotSpeed: dir * (baseSpeed * 0.7), rotSpeed2: -dir * (baseSpeed * 0.64),
+                extentY: rOuter + 8, safePad: rOuter + 55
+            };
+        }
+        if (type === 'square') {
+            const half = Math.min(96, W * 0.255);
+            return {
+                type, x: cx, y: 0, half, thickness: 13,
+                angle: Math.random() * Math.PI * 2, rotSpeed: dir * (baseSpeed * 0.78),
+                extentY: half * 1.42 + 8, safePad: half * 1.45 + 48
+            };
+        }
+        if (type === 'windmill') {
+            const shift = (Math.random() < 0.5 ? -1 : 1) * Math.min(72, W * 0.20);
+            const armLen = Math.min(106, W * 0.285);
+            return {
+                type, x: cx + shift, y: 0, armLen, thickness: 13,
+                angle: Math.random() * Math.PI * 2, rotSpeed: dir * (baseSpeed * 0.75),
+                extentY: armLen + 8, safePad: armLen + 48
+            };
+        }
+        if (type === 'pulse_ring') {
+            const baseR = Math.min(102, W * 0.27);
+            return {
+                type, x: cx, y: 0, baseR, r: baseR, thickness: 13,
+                angle: Math.random() * Math.PI * 2, rotSpeed: dir * (baseSpeed * 0.85),
+                phase: Math.random() * 6,
+                extentY: baseR + 14, safePad: baseR + 54
+            };
+        }
+        const segW = Math.max(94, W / 3.8);
+        return {
+            type: 'bars', x: cx, y: 0, segW, h: 15,
+            offsetX: Math.random() * 200,
+            moveSpeed: dir * (102 + Math.min(48, diffLevel * 5)),
+            extentY: 16, safePad: 64
         };
+    }
 
-        async function endQuiz(won, loseMsg = '') {
-            clearInterval(timerInt);
-            stopBgMusic();
-            document.getElementById('g-play').style.display = 'none';
-            await Core.finishGame(GAME_DAY, won);
+    function spawnNextSegment() {
+        const clearCorridor = 175;
+        // اگر نزدیک خط پایان ۵۰۰ متر هستیم دیگر مانع نسازیم تا خط پایان تمیز باشد
+        if (highestTopEdgeY - clearCorridor < finishLineY + 120) return false;
 
-            if (won) {
-                Core.playSquidChime();
-                document.getElementById('g-win').style.display = 'block';
+        const diff = Math.floor(meters / 30);
+        const obs = createObstacle(diff);
+        if (highestTopEdgeY - clearCorridor - obs.extentY * 2 < finishLineY + 85) {
+            return false;
+        }
+
+        obs.y = highestTopEdgeY - clearCorridor - obs.extentY;
+        obstacles.push(obs);
+
+        if (Math.random() < 0.78) {
+            switchers.push({
+                x: W / 2,
+                y: highestTopEdgeY - clearCorridor * 0.5,
+                r: 15,
+                angle: 0
+            });
+        }
+        highestTopEdgeY = obs.y - obs.extentY;
+        return true;
+    }
+
+    function updateHeartsUI() {
+        document.getElementById('hearts-el').textContent = '❤️'.repeat(Math.max(0, lives)) + '🖤'.repeat(Math.max(0, 3 - lives));
+    }
+
+    function updateScoreUI() {
+        document.getElementById('score-el').textContent = toFa(meters);
+        document.getElementById('best-el').textContent = toFa(bestTodayMeters);
+        const pct = Math.min(100, (meters / WIN_METERS) * 100);
+        document.getElementById('goal-fill').style.width = pct + '%';
+    }
+
+    function startNewRun() {
+        if (runLocked) return;
+        initAudio();
+        startMusic();
+        document.getElementById('hud').style.display = 'flex';
+        document.getElementById('attempt-el').textContent = `فرصت ${toFa(currentAttempt)} از ${toFa(MAX_ATTEMPTS)}`;
+
+        lives = 3;
+        maxClimbPx = 0;
+        meters = 0;
+        cameraY = 0;
+        startY = H * 0.72;
+        finishLineY = startY - WIN_METERS * 12;
+
+        isHolding = false;
+        waitingFirstHold = true;
+        invulnTimer = 0;
+        hitStop = 0;
+        shakeTime = 0;
+
+        ball.x = W / 2;
+        ball.y = startY;
+        ball.vy = 0;
+        ball.colorIdx = Math.floor(Math.random() * 4);
+        ball.trail = [];
+
+        obstacles = [];
+        switchers = [];
+        particles = [];
+        floaters = [];
+
+        updateScoreUI();
+        updateHeartsUI();
+
+        const firstObs = createObstacle(0, 'ring');
+        firstObs.y = startY - 140 - firstObs.extentY;
+        obstacles.push(firstObs);
+        highestTopEdgeY = firstObs.y - firstObs.extentY;
+
+        for (let i = 0; i < 4; i++) {
+            if (!spawnNextSegment()) break;
+        }
+        state = 'PLAYING';
+    }
+
+    /* ================= محاسبه برخورد ================= */
+    function distToSegment(px, py, x1, y1, x2, y2) {
+        const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+        if (l2 === 0) return Math.hypot(px - x1, py - y1);
+        let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+    }
+
+    function checkRingHit(bx, by, br, cx, cy, R, thickness, angle) {
+        const d = Math.hypot(bx - cx, by - cy);
+        if (Math.abs(d - R) < thickness / 2 + br - 4) {
+            const rel = normAngle(Math.atan2(by - cy, bx - cx) - angle);
+            const q = Math.floor(rel / (Math.PI / 2)) % 4;
+            if (q !== ball.colorIdx) return COLORS[q];
+        }
+        return null;
+    }
+
+    function checkObstacleCollision(obs) {
+        const bx = ball.x, by = ball.y, br = ball.r;
+
+        if (obs.type === 'ring' || obs.type === 'pulse_ring') {
+            return checkRingHit(bx, by, br, obs.x, obs.y, obs.r, obs.thickness, obs.angle);
+        }
+        if (obs.type === 'double_ring') {
+            return checkRingHit(bx, by, br, obs.x, obs.y, obs.rOuter, obs.thickness, obs.angle)
+                || checkRingHit(bx, by, br, obs.x, obs.y, obs.rInner, obs.thickness, obs.angle2);
+        }
+        if (obs.type === 'square') {
+            const dx = bx - obs.x, dy = by - obs.y;
+            const c = Math.cos(-obs.angle), s = Math.sin(-obs.angle);
+            const lx = dx * c - dy * s, ly = dx * s + dy * c;
+            const S = obs.half, thr = obs.thickness / 2 + br - 4;
+            const sides = [[-S,-S,S,-S],[S,-S,S,S],[S,S,-S,S],[-S,S,-S,-S]];
+            for (let k = 0; k < 4; k++) {
+                if (distToSegment(lx, ly, sides[k][0], sides[k][1], sides[k][2], sides[k][3]) < thr && k !== ball.colorIdx) {
+                    return COLORS[k];
+                }
+            }
+        }
+        if (obs.type === 'windmill') {
+            const dx = bx - obs.x, dy = by - obs.y;
+            const c = Math.cos(-obs.angle), s = Math.sin(-obs.angle);
+            const lx = dx * c - dy * s, ly = dx * s + dy * c;
+            const L = obs.armLen, thr = obs.thickness / 2 + br - 4;
+            const arms = [[24,0,L,0],[0,24,0,L],[-24,0,-L,0],[0,-24,0,-L]];
+            for (let k = 0; k < 4; k++) {
+                if (distToSegment(lx, ly, arms[k][0], arms[k][1], arms[k][2], arms[k][3]) < thr && k !== ball.colorIdx) {
+                    return COLORS[k];
+                }
+            }
+        }
+        if (obs.type === 'bars') {
+            if (Math.abs(by - obs.y) < obs.h / 2 + br - 4) {
+                const totalW = obs.segW * 4;
+                const relX = (((bx - obs.offsetX) % totalW) + totalW) % totalW;
+                const k = Math.floor(relX / obs.segW) % 4;
+                if (k !== ball.colorIdx) return COLORS[k];
+            }
+        }
+        return null;
+    }
+
+    /* ================= برد و باخت و ثبت در سرور ================= */
+    async function handleWin() {
+        if (state !== 'PLAYING' || runLocked) return;
+        state = 'WON';
+        runLocked = true;
+        isHolding = false;
+        stopMusic();
+
+        meters = WIN_METERS;
+        bestTodayMeters = Math.max(bestTodayMeters, WIN_METERS);
+        updateScoreUI();
+
+        addParticles(ball.x, ball.y, '#f5b942', 36, 260);
+        addParticles(ball.x, ball.y, '#ed1b76', 24, 220);
+        if (window.Core && Core.playSquidChime) Core.playSquidChime();
+        else playSfx(880, 'triangle', 0.4, 0.1, 1320);
+
+        setTimeout(async () => {
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('win-screen').classList.remove('hidden');
+            try {
+                await Core.finishGame(GAME_DAY, true);
+                document.getElementById('win-save-msg').textContent = '✅ کلید فینال با موفقیت در حساب شما ثبت شد!';
+            } catch (e) {
+                console.error(e);
+                document.getElementById('win-save-msg').textContent = '✅ نتیجه ذخیره شد.';
+            }
+            document.getElementById('win-vis-box').style.display = 'block';
+        }, 550);
+    }
+
+    window.chooseVisibility = async (show) => {
+        const btns = document.querySelectorAll('.vis-btn');
+        btns.forEach(b => { b.disabled = true; b.style.opacity = '0.6'; });
+        try {
+            await Core.setVisibility(show);
+        } catch (e) {
+            console.error(e);
+        }
+        Core.go('countdown.html');
+    };
+
+    async function handleFinalLoss() {
+        state = 'GAMEOVER';
+        runLocked = true;
+        isHolding = false;
+        stopMusic();
+
+        setTimeout(async () => {
+            document.getElementById('hud').style.display = 'none';
+            document.getElementById('go-score').textContent = `${toFa(bestTodayMeters)} متر`;
+            document.getElementById('gameover-screen').classList.remove('hidden');
+
+            try {
+                await Core.finishGame(GAME_DAY, false);
+                document.getElementById('loss-save-status').textContent = 'زمان باقی‌مانده تا باز شدن چالش بعدی:';
+                const fresh = await Core.fetchState();
+                if (fresh && fresh.server_now) {
+                    const targetIso = Core.getCountdownTarget(fresh);
+                    if (targetIso) {
+                        Core.startServerCountdown(
+                            document.getElementById('loss-countdown'),
+                            fresh.server_now,
+                            targetIso,
+                            () => Core.go('doors.html')
+                        );
+                    }
+                }
+            } catch (e) {
+                console.error(e);
+                document.getElementById('loss-save-status').textContent = 'شانس امروز به پایان رسید.';
+            }
+        }, 450);
+    }
+
+    function loseLife(hitColor, obs = null) {
+        if (invulnTimer > 0 || state !== 'PLAYING' || runLocked) return;
+        lives--;
+        updateHeartsUI();
+        hitStop = 0.12;
+        shakeTime = 0.28;
+        addParticles(ball.x, ball.y, hitColor || '#ff1755', 24, 240);
+        playSfx(135, 'sawtooth', 0.3, 0.1, 55);
+
+        if (lives <= 0) {
+            if (currentAttempt < MAX_ATTEMPTS) {
+                // پایان دست اول: نمایش صفحه انتقال به فرصت دوم
+                state = 'ROUND_OVER';
+                isHolding = false;
+                stopMusic();
+                setTimeout(() => {
+                    document.getElementById('hud').style.display = 'none';
+                    document.getElementById('att1-score').textContent = `${toFa(meters)} متر`;
+                    document.getElementById('attempt-over-screen').classList.remove('hidden');
+                }, 420);
             } else {
-                Core.playSound(150, 'sawtooth', 0.35, 0.08);
-                if (loseMsg) document.getElementById('lose-reason').innerHTML = `${loseMsg}<br>فردا درِ روز سوم باز می‌شود و یک فرصت دیگر دارید:`;
-                document.getElementById('g-lose').style.display = 'block';
-                Core.startServerCountdown(document.getElementById('lose-cd'), stateData.server_now, stateData.next_open);
+                // پایان دست دوم: باخت قطعی روز دوم
+                handleFinalLoss();
+            }
+            return;
+        }
+
+        isHolding = false;
+        waitingFirstHold = true;
+        ball.vy = 0;
+        ball.trail = [];
+        invulnTimer = 1.8;
+        ball.y = obs ? Math.min(cameraY + H - 68, obs.y + obs.safePad) : (cameraY + H * 0.68);
+        addFloater(ball.x, ball.y - 24, `💔 ${toFa(lives)} جان باقی مانده!`, '#ff1755');
+    }
+
+    /* ================= کنترل لمسی و کیبورد ================= */
+    function setHold(val) {
+        if (state !== 'PLAYING' || runLocked) return;
+        if (val && waitingFirstHold) waitingFirstHold = false;
+        isHolding = val;
+    }
+    canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); setHold(true); });
+    window.addEventListener('pointerup', () => setHold(false));
+    window.addEventListener('pointercancel', () => setHold(false));
+    window.addEventListener('blur', () => setHold(false));
+    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+    window.addEventListener('keydown', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); setHold(true); } });
+    window.addEventListener('keyup', (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') setHold(false); });
+
+    /* ================= حلقه اصلی بازی ================= */
+    let lastTs = 0;
+    function loop(ts) {
+        requestAnimationFrame(loop);
+        if (!lastTs) lastTs = ts;
+        const rawDt = Math.min((ts - lastTs) / 1000, 0.05);
+        lastTs = ts;
+
+        for (let s of snow) {
+            s.y += s.sp * rawDt;
+            if (s.y > H + 10) { s.y = -10; s.x = Math.random() * W; }
+        }
+        if (hitStop > 0) hitStop -= rawDt;
+        else update(rawDt);
+        draw();
+    }
+
+    function update(dt) {
+        if (shakeTime > 0) shakeTime -= dt;
+        if (!waitingFirstHold && invulnTimer > 0) invulnTimer -= dt;
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+            let p = particles[i];
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            p.vx *= Math.pow(0.1, dt); p.vy *= Math.pow(0.1, dt);
+            p.life -= p.decay * dt;
+            if (p.life <= 0) particles.splice(i, 1);
+        }
+        for (let i = floaters.length - 1; i >= 0; i--) {
+            let f = floaters[i];
+            f.y -= 48 * dt; f.life -= 1.2 * dt;
+            if (f.life <= 0) floaters.splice(i, 1);
+        }
+        if (state !== 'PLAYING') return;
+
+        for (let obs of obstacles) {
+            if (obs.rotSpeed) obs.angle += obs.rotSpeed * dt;
+            if (obs.rotSpeed2) obs.angle2 += obs.rotSpeed2 * dt;
+            if (obs.type === 'pulse_ring') {
+                obs.phase += dt * 2.2;
+                obs.r = obs.baseR + Math.sin(obs.phase) * 6;
+            }
+            if (obs.type === 'bars') obs.offsetX += obs.moveSpeed * dt;
+        }
+        for (let sw of switchers) sw.angle += 2.8 * dt;
+
+        if (!waitingFirstHold) {
+            if (isHolding) {
+                ball.vy += (-265 - ball.vy) * (1 - Math.exp(-14 * dt));
+                if (Math.random() < dt * 20) {
+                    particles.push({
+                        x: ball.x + (Math.random() - 0.5) * 7, y: ball.y + ball.r,
+                        vx: (Math.random() - 0.5) * 30, vy: 65 + Math.random() * 45,
+                        r: 2.1, color: COLORS[ball.colorIdx], life: 0.55, decay: 2.2
+                    });
+                }
+            } else {
+                ball.vy = Math.min(310, ball.vy + 660 * dt);
+            }
+            ball.y += ball.vy * dt;
+        }
+
+        ball.trail.push({ x: ball.x, y: ball.y });
+        if (ball.trail.length > 11) ball.trail.shift();
+
+        const climbed = Math.max(0, startY - ball.y);
+        if (climbed > maxClimbPx) {
+            maxClimbPx = climbed;
+            const newM = Math.floor(maxClimbPx / 12);
+            if (newM > meters) {
+                meters = Math.min(WIN_METERS, newM);
+                if (meters > bestTodayMeters) bestTodayMeters = meters;
+                updateScoreUI();
+                if (meters >= WIN_METERS) {
+                    handleWin();
+                    return;
+                }
             }
         }
 
-        window.chooseVisibility = async (show) => {
-            Core.playSound(640);
-            await Core.setVisibility(show);
-            Core.go('countdown.html');
-        };
+        const targetCamY = ball.y - H * 0.48;
+        if (targetCamY < cameraY) cameraY += (targetCamY - cameraY) * (1 - Math.exp(-12 * dt));
 
-        (async () => {
-            stateData = await Core.fetchState();
-            if (!stateData || !stateData.player) { Core.go('index.html'); return; }
-            const status = stateData.player[`day${GAME_DAY}_status`];
-            const authSession = sessionStorage.getItem('sy_authorized_day') === String(GAME_DAY);
-            const alreadyLocked = localStorage.getItem(`sy_quiz_locked_${GAME_DAY}`) === '1';
-            if (status !== 'started' || !authSession || alreadyLocked) { Core.go('countdown.html'); return; }
+        while (highestTopEdgeY > cameraY - H * 0.9) {
+            if (!spawnNextSegment()) break;
+        }
+        obstacles = obstacles.filter(o => o.y < cameraY + H + 260);
+        switchers = switchers.filter(s => s.y < cameraY + H + 150);
 
-            selectedQuestions = pickTwoRandomQuestions();
-            preloadSelectedImages();
-            document.getElementById('g-loading').style.display = 'none';
-            document.getElementById('g-tutorial').style.display = 'block';
-        })();
-    </script>
+        if (ball.y > cameraY + H - 12) {
+            if (maxClimbPx < 40) { ball.y = startY; ball.vy = 0; waitingFirstHold = true; }
+            else { loseLife('#ff1755', null); return; }
+        }
+
+        for (let i = switchers.length - 1; i >= 0; i--) {
+            let sw = switchers[i];
+            if (Math.hypot(ball.x - sw.x, ball.y - sw.y) < ball.r + sw.r + 5) {
+                const choices = [0, 1, 2, 3].filter(c => c !== ball.colorIdx);
+                ball.colorIdx = choices[Math.floor(Math.random() * choices.length)];
+                addParticles(sw.x, sw.y, COLORS[ball.colorIdx], 16, 180);
+                addFloater(sw.x, sw.y - 16, 'تغییر رنگ ✨', COLORS[ball.colorIdx]);
+                playSfx(680, 'triangle', 0.14, 0.08, 920);
+                switchers.splice(i, 1);
+            }
+        }
+
+        if (invulnTimer <= 0) {
+            for (let obs of obstacles) {
+                const hitCol = checkObstacleCollision(obs);
+                if (hitCol) { loseLife(hitCol, obs); break; }
+            }
+        }
+    }
+
+    function drawRing(cx, cy, R, thickness, angle) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.lineWidth = thickness;
+        for (let k = 0; k < 4; k++) {
+            ctx.beginPath();
+            ctx.arc(0, 0, R, k * Math.PI / 2, (k + 1) * Math.PI / 2);
+            ctx.strokeStyle = COLORS[k];
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    function draw() {
+        ctx.save();
+        if (shakeTime > 0) ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#18050d'); bg.addColorStop(1, '#060104');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+
+        ctx.fillStyle = 'rgba(255, 240, 245, 0.32)';
+        for (let s of snow) { ctx.beginPath(); ctx.arc(s.x % W, s.y % H, s.r, 0, Math.PI * 2); ctx.fill(); }
+
+        ctx.translate(0, -cameraY);
+
+        // رسم خط پایان ۵۰۰ متری
+        if (state === 'PLAYING' || state === 'WON') {
+            if (finishLineY > cameraY - 120 && finishLineY < cameraY + H + 120) {
+                ctx.save();
+                ctx.fillStyle = 'rgba(245, 185, 66, 0.16)';
+                ctx.fillRect(0, finishLineY - 20, W, 40);
+                ctx.strokeStyle = '#f5b942';
+                ctx.lineWidth = 3;
+                ctx.setLineDash([12, 8]);
+                ctx.beginPath();
+                ctx.moveTo(0, finishLineY);
+                ctx.lineTo(W, finishLineY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+                ctx.fillStyle = '#f5b942';
+                ctx.font = 'bold 15px Vazirmatn, system-ui';
+                ctx.textAlign = 'center';
+                ctx.fillText('🏁 خط پایان ۵۰۰ متر 🏁', W / 2, finishLineY - 28);
+                ctx.restore();
+            }
+        }
+
+        for (let obs of obstacles) {
+            if (obs.type === 'ring' || obs.type === 'pulse_ring') {
+                drawRing(obs.x, obs.y, obs.r, obs.thickness, obs.angle);
+            } else if (obs.type === 'double_ring') {
+                drawRing(obs.x, obs.y, obs.rOuter, obs.thickness, obs.angle);
+                drawRing(obs.x, obs.y, obs.rInner, obs.thickness, obs.angle2);
+            } else if (obs.type === 'square') {
+                ctx.save(); ctx.translate(obs.x, obs.y); ctx.rotate(obs.angle);
+                ctx.lineWidth = obs.thickness; ctx.lineCap = 'round';
+                const S = obs.half, sides = [[-S,-S,S,-S],[S,-S,S,S],[S,S,-S,S],[-S,S,-S,-S]];
+                for (let k = 0; k < 4; k++) {
+                    ctx.beginPath(); ctx.moveTo(sides[k][0], sides[k][1]); ctx.lineTo(sides[k][2], sides[k][3]);
+                    ctx.strokeStyle = COLORS[k]; ctx.stroke();
+                }
+                ctx.restore();
+            } else if (obs.type === 'windmill') {
+                ctx.save(); ctx.translate(obs.x, obs.y); ctx.rotate(obs.angle);
+                ctx.lineWidth = obs.thickness; ctx.lineCap = 'round';
+                const L = obs.armLen, arms = [[24,0,L,0],[0,24,0,L],[-24,0,-L,0],[0,-24,0,-L]];
+                for (let k = 0; k < 4; k++) {
+                    ctx.beginPath(); ctx.moveTo(arms[k][0], arms[k][1]); ctx.lineTo(arms[k][2], arms[k][3]);
+                    ctx.strokeStyle = COLORS[k]; ctx.stroke();
+                }
+                ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fillStyle = '#ffd000'; ctx.fill();
+                ctx.restore();
+            } else if (obs.type === 'bars') {
+                const totalW = obs.segW * 4;
+                const startX = (((obs.offsetX % totalW) + totalW) % totalW) - totalW;
+                for (let i = 0; i < 8; i++) {
+                    const x = startX + i * obs.segW;
+                    if (x > W) break;
+                    if (x + obs.segW < 0) continue;
+                    ctx.fillStyle = COLORS[i % 4];
+                    ctx.fillRect(x, obs.y - obs.h / 2, obs.segW, obs.h);
+                }
+            }
+        }
+
+        for (let sw of switchers) {
+            ctx.save(); ctx.translate(sw.x, sw.y); ctx.rotate(sw.angle);
+            for (let k = 0; k < 4; k++) {
+                ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, sw.r, k * Math.PI / 2, (k + 1) * Math.PI / 2);
+                ctx.closePath(); ctx.fillStyle = COLORS[k]; ctx.fill();
+            }
+            ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fillStyle = '#18050d'; ctx.fill();
+            ctx.restore();
+        }
+
+        if ((state === 'PLAYING' || state === 'WON') && (invulnTimer <= 0 || Math.floor(invulnTimer * 14) % 2 === 0)) {
+            const bCol = COLORS[ball.colorIdx];
+            for (let i = 0; i < ball.trail.length; i++) {
+                const t = ball.trail[i], ratio = (i + 1) / ball.trail.length;
+                ctx.beginPath(); ctx.arc(t.x, t.y, ball.r * ratio * 0.8, 0, Math.PI * 2);
+                ctx.fillStyle = bCol; ctx.globalAlpha = ratio * 0.25; ctx.fill();
+            }
+            ctx.globalAlpha = 1;
+            ctx.beginPath(); ctx.arc(ball.x, ball.y, ball.r, 0, Math.PI * 2);
+            ctx.fillStyle = bCol; ctx.fill();
+        }
+
+        for (let p of particles) {
+            ctx.globalAlpha = Math.max(0, p.life); ctx.fillStyle = p.color;
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        ctx.font = 'bold 14px Vazirmatn, system-ui';
+        ctx.textAlign = 'center';
+        for (let f of floaters) {
+            ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y);
+        }
+        ctx.globalAlpha = 1;
+
+        if (state === 'PLAYING' && waitingFirstHold) {
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.font = 'bold 14px Vazirmatn, system-ui';
+            ctx.textAlign = 'center';
+            ctx.fillText('☝️ انگشت را نگه دارید تا بالا بروید', ball.x, ball.y + 42);
+        }
+
+        ctx.restore();
+    }
+
+    requestAnimationFrame(loop);
+})();
+</script>
 </body>
 </html>
