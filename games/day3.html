@@ -1,0 +1,1158 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>فرار از موشک‌ها | چالش روز سوم SQUID YALDA</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #38bdf8;
+      font-family: 'Vazirmatn', Tahoma, 'Segoe UI', sans-serif;
+      color: #fff;
+    }
+    /* جلوگیری از هم‌پوشانی پس‌زمینه پیش‌فرض core.js با آسمان آبی بازی */
+    #bgCanvas, .vignette { display: none !important; }
+
+    canvas#canvas {
+      position: fixed;
+      inset: 0;
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      z-index: 3;
+    }
+
+    #hud {
+      position: fixed;
+      top: 12px;
+      left: 14px;
+      right: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-pill {
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px;
+      padding: 7px 11px;
+      text-align: center;
+      min-width: 88px;
+    }
+    .hud-label { font-size: 11px; color: #cbd5e1; margin-bottom: 2px; }
+    .hud-val { font-size: 18px; font-weight: bold; font-variant-numeric: tabular-nums; }
+    .hearts { margin-top: 2px; font-size: 13px; letter-spacing: 2px; }
+    .level-badge { margin-top: 2px; font-size: 11px; font-weight: bold; color: #facc15; }
+
+    #soundBtn {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      width: 42px;
+      height: 42px;
+      border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.2);
+      background: rgba(15, 23, 42, 0.78);
+      color: #fff;
+      font-size: 17px;
+      cursor: pointer;
+      z-index: 10;
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 20;
+      overflow-y: auto;
+      touch-action: pan-y;
+    }
+    .overlay.hidden { display: none; }
+    .card {
+      background: #0f172a;
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 20px;
+      padding: 20px 18px;
+      max-width: 440px;
+      width: 100%;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0,0,0,0.5);
+      margin: auto;
+    }
+    h1 { margin: 0 0 4px; font-size: 21px; color: #38bdf8; }
+    .subtitle { font-size: 12px; color: #94a3b8; margin-bottom: 12px; }
+    p { margin: 0 0 14px; font-size: 13px; line-height: 1.75; color: #cbd5e1; }
+
+    .tut-box {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      padding: 10px;
+      margin-bottom: 12px;
+    }
+    .tut-canvas { display: block; width: 100%; height: 165px; border-radius: 10px; background: #38bdf8; margin-bottom: 10px; }
+    .tut-title { font-size: 14.5px; font-weight: bold; color: #facc15; margin-bottom: 5px; }
+    .tut-text { font-size: 12px; line-height: 1.65; color: #e2e8f0; min-height: 42px; margin-bottom: 8px; }
+
+    .missile-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 6px; text-align: right; }
+    .missile-list.hidden { display: none; }
+    .missile-row {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 9px; padding: 5px 6px;
+    }
+    .missile-preview { background: #0284c7; border-radius: 6px; flex-shrink: 0; }
+    .missile-info { flex: 1; min-width: 0; }
+    .missile-title { font-size: 11px; font-weight: bold; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .missile-speed-tag { font-size: 10px; color: #facc15; margin-bottom: 2px; }
+    .speed-bar-bg { height: 4px; background: rgba(255,255,255,0.12); border-radius: 99px; overflow: hidden; }
+    .speed-bar-fill { height: 100%; border-radius: 99px; }
+
+    .tut-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; }
+    .nav-btn {
+      background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.15);
+      color: #fff; border-radius: 9px; padding: 7px 12px; font-size: 12px; font-family: inherit; cursor: pointer;
+    }
+    .nav-btn:disabled { opacity: 0.35; cursor: default; }
+    .dots { display: flex; gap: 6px; align-items: center; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.25); cursor: pointer; transition: 0.2s; }
+    .dot.active { width: 20px; border-radius: 99px; background: #38bdf8; }
+
+    .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 16px; }
+    .stat { background: rgba(255,255,255,0.06); border-radius: 10px; padding: 10px; }
+    .stat span { display: block; font-size: 11px; color: #94a3b8; }
+    .stat strong { display: block; font-size: 19px; color: #facc15; margin-top: 4px; }
+
+    button.btn {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: #0284c7; color: #fff; font-size: 15.5px; font-weight: bold; font-family: inherit; cursor: pointer;
+    }
+    button.btn:hover { background: #0369a1; }
+    button.btn-pink {
+      width: 100%; padding: 13px; border: none; border-radius: 14px;
+      background: linear-gradient(135deg, #ed1b76, #9e0b31); color: #fff;
+      font-size: 15.5px; font-weight: bold; font-family: inherit; cursor: pointer;
+    }
+    button.btn-teal {
+      width: 100%; padding: 12px; border-radius: 14px;
+      background: rgba(0, 168, 150, 0.2); border: 1px solid #00a896;
+      color: #9bf7ec; font-family: inherit; font-size: 14px; font-weight: bold; cursor: pointer;
+    }
+    button.btn-sec {
+      width: 100%; margin-top: 8px; padding: 10px;
+      border: 1px solid rgba(255,255,255,0.18); border-radius: 12px;
+      background: transparent; color: #cbd5e1; font-size: 13px; font-family: inherit; cursor: pointer;
+    }
+
+    /* انیمیشن کلید و شمارش معکوس */
+    .key-anim-wrap {
+      display: inline-block; margin: 10px 0;
+      filter: drop-shadow(0 0 28px rgba(245, 185, 66, 0.85));
+      animation: keyDrop 0.95s ease, keyFloat 2.6s ease-in-out 1s infinite;
+    }
+    @keyframes keyDrop { 0% { transform: scale(0) rotate(-110deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+    @keyframes keyFloat { 0%, 100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+
+    .countdown-grid { display: flex; justify-content: center; gap: 10px; direction: ltr; margin: 16px 0; }
+    .cd-box {
+      background: rgba(0,0,0,0.45); border: 1px solid rgba(237, 27, 118, 0.45);
+      border-radius: 12px; padding: 9px 8px; min-width: 60px; text-align: center;
+    }
+    .cd-box strong { display: block; font-size: 1.4rem; color: #f5b942; }
+    .cd-box span { font-size: 0.7rem; color: #cbd5e1; }
+  </style>
+</head>
+<body>
+
+  <canvas id="canvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-pill">
+      <div class="hud-label">زمان بقا (هدف ۴۰s)</div>
+      <div class="hud-val" id="timeVal">0.0s</div>
+      <div class="hearts" id="heartsVal">❤️❤️❤️</div>
+    </div>
+    <div class="hud-pill">
+      <div class="hud-label">انهدام موشک‌ها</div>
+      <div class="hud-val" id="crashVal">0</div>
+      <div class="level-badge" id="levelVal">سطح خطر ۱</div>
+    </div>
+    <div class="hud-pill">
+      <div class="hud-label">فرصت بازی</div>
+      <div class="hud-val" id="attemptVal" style="color:#facc15;">۱ از ۳</div>
+    </div>
+  </div>
+
+  <button id="soundBtn" title="صدا">🔊</button>
+
+  <!-- صفحه لودینگ اولیه -->
+  <div class="overlay" id="loadingScreen">
+    <div class="card">
+      <h1 style="color:#facc15;">چالش روز سوم</h1>
+      <p style="margin-top:10px;">در حال بررسی مجوز ورود به آسمان یلدا... ⏳</p>
+    </div>
+  </div>
+
+  <!-- صفحه شروع با آموزش اسلایدی -->
+  <div class="overlay hidden" id="startScreen">
+    <div class="card">
+      <h1>فرار از موشک‌ها</h1>
+      <div class="subtitle">چالش روز سوم • هدف: ۴۰ ثانیه زنده ماندن (۳ فرصت)</div>
+
+      <div class="tut-box" id="tutBox">
+        <canvas class="tut-canvas" id="tutCanvas" width="380" height="165"></canvas>
+        <div class="tut-title" id="tutTitle"></div>
+        <div class="tut-text" id="tutText"></div>
+
+        <div class="missile-list hidden" id="missileShowcase"></div>
+
+        <div class="tut-nav">
+          <button class="nav-btn" id="prevSlideBtn">▶ قبلی</button>
+          <div class="dots" id="tutDots"></div>
+          <button class="nav-btn" id="nextSlideBtn">بعدی ◀</button>
+        </div>
+      </div>
+
+      <button class="btn" id="startBtn">شروع پرواز (فرصت ۱ از ۳) 🚀</button>
+    </div>
+  </div>
+
+  <!-- صفحه پایان یک فرصت (وقتی هنوز فرصت باقی مانده) -->
+  <div class="overlay hidden" id="endScreen">
+    <div class="card">
+      <h1>این فرصت تمام شد!</h1>
+      <p id="attemptsLeftTxt">هر ۳ جان هواپیما تمام شد، اما هنوز فرصت دارید.</p>
+      <div class="stats">
+        <div class="stat">
+          <span>زمان بقا</span>
+          <strong id="finalTime">0.0s</strong>
+        </div>
+        <div class="stat">
+          <span>هدف برنده شدن</span>
+          <strong>40.0s</strong>
+        </div>
+        <div class="stat">
+          <span>موشک‌های منهدم‌شده</span>
+          <strong id="finalCrashes">0</strong>
+        </div>
+        <div class="stat">
+          <span>فرارهای نزدیک</span>
+          <strong id="finalDodges">0</strong>
+        </div>
+      </div>
+      <button class="btn" id="restartBtn">پرواز مجدد 🚀</button>
+      <button class="btn-sec" id="showTutBtn">📖 مرور آموزش بازی</button>
+    </div>
+  </div>
+
+  <!-- صفحه برد نهایی (زنده ماندن ۴۰ ثانیه) -->
+  <div class="overlay hidden" id="winScreen">
+    <div class="card" id="winCardContent">
+      <div class="key-anim-wrap">
+        <svg width="105" height="105" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="keyGold" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffe57f"/><stop offset="50%" stop-color="#f5b942"/><stop offset="100%" stop-color="#c97d10"/>
+            </linearGradient>
+          </defs>
+          <circle cx="40" cy="44" r="22" fill="none" stroke="url(#keyGold)" stroke-width="9"/>
+          <circle cx="40" cy="44" r="8" fill="#ed1b76"/>
+          <path d="M 56 58 L 98 100 M 84 86 L 96 74 M 74 76 L 84 66" stroke="url(#keyGold)" stroke-width="9" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <h1 style="color:#facc15; margin-bottom:8px;">۴۰ ثانیه زنده ماندید!</h1>
+      <p style="color:#e2e8f0;">تبریک! شما <strong>کلید فینال شب یلدا</strong> را دریافت کردید.<br>آیا اسمت رو در لیست کسانی که کلید را گرفته‌اند برای بقیه نمایش بدهیم؟</p>
+      <div style="display:flex; gap:10px;">
+        <button class="btn-pink" onclick="chooseVisibility(true)">بله، نمایش بده ✨</button>
+        <button class="btn-sec" style="margin-top:0;" onclick="chooseVisibility(false)">خیر، مخفی بماند</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- صفحه باخت نهایی (تمام شدن هر ۳ فرصت) -->
+  <div class="overlay hidden" id="finalLoseScreen">
+    <div class="card">
+      <div style="font-size:3.4rem; margin-bottom:8px;">💔</div>
+      <h1 style="color:#ff5c8a; margin-bottom:8px;">هر ۳ فرصت تمام شد!</h1>
+      <p id="finalLoseMsg" style="font-size:13px; color:#cbd5e1;">
+        متأسفانه در هر ۳ پرواز نتوانستید ۴۰ ثانیه دوام بیاورید. زمان باقی‌مانده تا فینال شب یلدا:
+      </p>
+      <div class="countdown-grid" id="lose-cd"></div>
+      <button class="btn-teal" onclick="Core.go('countdown.html')">مشاهده لیست دارندگان کلید</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/core.js"></script>
+  <script>
+    const GAME_DAY = 3;
+    const WIN_SECONDS = 40.0;
+    const MAX_ATTEMPTS = 3;
+    const ATTEMPT_LS_KEY = `sy_day${GAME_DAY}_attempts_used`;
+
+    let stateData = null;
+    let alreadyHadKey = false;
+    let attemptsUsed = parseInt(localStorage.getItem(ATTEMPT_LS_KEY) || '0', 10);
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d', { alpha: false });
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    // =====================================
+    // صدا
+    // =====================================
+    const audio = {
+      ctx: null,
+      muted: false,
+      init() {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) this.ctx = new AC();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+      },
+      beep(freqStart, freqEnd, duration, type = 'sawtooth', vol = 0.14) {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freqStart, now);
+        osc.frequency.exponentialRampToValueAtTime(freqEnd, now + duration);
+        gain.gain.setValueAtTime(vol, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+    };
+
+    document.getElementById('soundBtn').addEventListener('click', () => {
+      audio.muted = !audio.muted;
+      document.getElementById('soundBtn').textContent = audio.muted ? '🔇' : '🔊';
+    });
+
+    // =====================================
+    // تعریف موشک‌ها
+    // =====================================
+    const PLANE_BASE_SPEED = 255;
+
+    const MISSILE_TYPES = {
+      heavy: {
+        id: 'heavy', name: '۱. سنگین', cruiseSpeed: 292, turnRate: 4.6, fuel: 30, radius: 5.5,
+        trailWidth: 5.5, trailBuckets: ['rgba(226,232,240,0.18)', 'rgba(226,232,240,0.42)', 'rgba(226,232,240,0.72)'], arrowColor: '#f59e0b'
+      },
+      normal: {
+        id: 'normal', name: '۲. معمولی', cruiseSpeed: 318, turnRate: 4.9, fuel: 28, radius: 4.8,
+        trailWidth: 4.0, trailBuckets: ['rgba(255,255,255,0.18)', 'rgba(255,255,255,0.42)', 'rgba(255,255,255,0.72)'], arrowColor: '#ef4444'
+      },
+      fast: {
+        id: 'fast', name: '۳. سوزنی', cruiseSpeed: 345, turnRate: 5.2, fuel: 26, radius: 4.5,
+        trailWidth: 3.0, trailBuckets: ['rgba(254,226,226,0.18)', 'rgba(254,226,226,0.45)', 'rgba(254,226,226,0.75)'], arrowColor: '#dc2626'
+      },
+      hyper: {
+        id: 'hyper', name: '۴. هایپر', cruiseSpeed: 375, turnRate: 5.5, fuel: 25, radius: 4.5,
+        trailWidth: 3.2, trailBuckets: ['rgba(165,243,252,0.18)', 'rgba(165,243,252,0.48)', 'rgba(165,243,252,0.8)'], arrowColor: '#c026d3'
+      }
+    };
+
+    const ORDERED_TYPES = [MISSILE_TYPES.heavy, MISSILE_TYPES.normal, MISSILE_TYPES.fast, MISSILE_TYPES.hyper];
+
+    function drawPlaneShape(targetCtx, x, y, angle, bank = 0) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      targetCtx.rotate(angle);
+      const wingScale = 1 - Math.abs(bank) * 0.14;
+
+      targetCtx.fillStyle = '#ffffff';
+      targetCtx.beginPath();
+      targetCtx.moveTo(18, 0);
+      targetCtx.lineTo(-5, -16 * wingScale);
+      targetCtx.lineTo(-12, -13 * wingScale);
+      targetCtx.lineTo(-8, -3);
+      targetCtx.lineTo(-14, 0);
+      targetCtx.lineTo(-8, 3);
+      targetCtx.lineTo(-12, 13 * wingScale);
+      targetCtx.lineTo(-5, 16 * wingScale);
+      targetCtx.closePath();
+      targetCtx.fill();
+
+      targetCtx.fillStyle = '#0284c7';
+      targetCtx.beginPath();
+      targetCtx.ellipse(3, 0, 6, 2.6, 0, 0, Math.PI * 2);
+      targetCtx.fill();
+      targetCtx.restore();
+    }
+
+    function drawMissileShape(targetCtx, typeId, x, y, angle, jitter = 1) {
+      targetCtx.save();
+      targetCtx.translate(x, y);
+      targetCtx.rotate(angle);
+
+      if (typeId === 'heavy') {
+        targetCtx.fillStyle = '#fb923c';
+        targetCtx.beginPath(); targetCtx.moveTo(-9, -3.5); targetCtx.lineTo(-16, 0); targetCtx.lineTo(-9, 3.5); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#334155'; targetCtx.fillRect(-10, -8, 5, 16);
+        targetCtx.fillStyle = '#475569'; targetCtx.fillRect(-9, -5.5, 15, 11);
+        targetCtx.fillStyle = '#f59e0b';
+        targetCtx.beginPath(); targetCtx.moveTo(11, 0); targetCtx.lineTo(5, -5.5); targetCtx.lineTo(5, 5.5); targetCtx.closePath(); targetCtx.fill();
+      } else if (typeId === 'fast') {
+        targetCtx.fillStyle = '#fef08a';
+        targetCtx.beginPath(); targetCtx.moveTo(-10, -2); targetCtx.lineTo(-19 - jitter * 3, 0); targetCtx.lineTo(-10, 2); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#7f1d1d';
+        targetCtx.beginPath(); targetCtx.moveTo(-2, 0); targetCtx.lineTo(-11, -7.5); targetCtx.lineTo(-11, 7.5); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#dc2626';
+        targetCtx.beginPath(); targetCtx.moveTo(16, 0); targetCtx.lineTo(-10, -2.8); targetCtx.lineTo(-10, 2.8); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#ffffff'; targetCtx.fillRect(-4, -1, 11, 2);
+      } else if (typeId === 'hyper') {
+        targetCtx.fillStyle = '#22d3ee';
+        targetCtx.beginPath(); targetCtx.moveTo(-10, -3); targetCtx.lineTo(-21 - jitter * 4, 0); targetCtx.lineTo(-10, 3); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#3b0764';
+        targetCtx.beginPath(); targetCtx.moveTo(2, 0); targetCtx.lineTo(-11, -8); targetCtx.lineTo(-7, 0); targetCtx.lineTo(-11, 8); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#7e22ce';
+        targetCtx.beginPath(); targetCtx.moveTo(16, 0); targetCtx.lineTo(0, -4.5); targetCtx.lineTo(-10, -2.5); targetCtx.lineTo(-10, 2.5); targetCtx.lineTo(0, 4.5); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#f0abfc';
+        targetCtx.beginPath(); targetCtx.moveTo(16, 0); targetCtx.lineTo(7, -2.8); targetCtx.lineTo(7, 2.8); targetCtx.closePath(); targetCtx.fill();
+      } else {
+        targetCtx.fillStyle = '#f97316';
+        targetCtx.beginPath(); targetCtx.moveTo(-8, -2.5); targetCtx.lineTo(-14, 0); targetCtx.lineTo(-8, 2.5); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#1e293b';
+        targetCtx.beginPath(); targetCtx.moveTo(11, 0); targetCtx.lineTo(-8, -4); targetCtx.lineTo(-8, 4); targetCtx.closePath(); targetCtx.fill();
+        targetCtx.fillStyle = '#ef4444';
+        targetCtx.beginPath(); targetCtx.moveTo(11, 0); targetCtx.lineTo(4, -2.5); targetCtx.lineTo(4, 2.5); targetCtx.closePath(); targetCtx.fill();
+      }
+      targetCtx.restore();
+    }
+
+    function buildMissileShowcase() {
+      const container = document.getElementById('missileShowcase');
+      container.innerHTML = '';
+      ORDERED_TYPES.forEach((t) => {
+        const row = document.createElement('div');
+        row.className = 'missile-row';
+        const preview = document.createElement('canvas');
+        preview.className = 'missile-preview';
+        preview.width = 48; preview.height = 28;
+        const pctx = preview.getContext('2d');
+        pctx.strokeStyle = t.trailBuckets[2]; pctx.lineWidth = t.trailWidth * 0.65; pctx.lineCap = 'round';
+        pctx.beginPath(); pctx.moveTo(3, 14); pctx.lineTo(16, 14); pctx.stroke();
+        drawMissileShape(pctx, t.id, 26, 14, 0, 0.5);
+        const speedPercent = Math.round(((t.cruiseSpeed - 265) / (385 - 265)) * 100);
+        const info = document.createElement('div');
+        info.className = 'missile-info';
+        info.innerHTML = `
+          <div class="missile-title">${t.name}</div>
+          <div class="missile-speed-tag">سرعت: ${t.cruiseSpeed}</div>
+          <div class="speed-bar-bg"><div class="speed-bar-fill" style="width:${speedPercent}%; background:${t.arrowColor};"></div></div>
+        `;
+        row.appendChild(preview); row.appendChild(info); container.appendChild(row);
+      });
+    }
+    buildMissileShowcase();
+
+    function qBezierPt(p0, pc, p2, q) {
+      const u = 1 - q;
+      return { x: u*u*p0.x + 2*u*q*pc.x + q*q*p2.x, y: u*u*p0.y + 2*u*q*pc.y + q*q*p2.y };
+    }
+    function qBezierAng(p0, pc, p2, q) {
+      const u = 1 - q;
+      return Math.atan2(2*u*(pc.y - p0.y) + 2*q*(p2.y - pc.y), 2*u*(pc.x - p0.x) + 2*q*(p2.x - pc.x));
+    }
+
+    // =====================================
+    // اسلایدهای آموزش لمسی موبایل
+    // =====================================
+    const tutCanvas = document.getElementById('tutCanvas');
+    const tctx = tutCanvas.getContext('2d');
+    const tutTitleEl = document.getElementById('tutTitle');
+    const tutTextEl = document.getElementById('tutText');
+    const tutDotsEl = document.getElementById('tutDots');
+    const showcaseEl = document.getElementById('missileShowcase');
+    const prevSlideBtn = document.getElementById('prevSlideBtn');
+    const nextSlideBtn = document.getElementById('nextSlideBtn');
+
+    const SLIDES = [
+      {
+        title: '۱. لمس در هر جای صفحه (جوی‌استیک شناور)',
+        text: 'در هر نقطه‌ای از صفحه که انگشت خود را بکشید، جوی‌استیک همان‌جا ظاهر می‌شود! هواپیما را به سمت جهت کشیدن هدایت کنید.'
+      },
+      {
+        title: '۲. هشدار شلیک و تعقیب موشک‌ها',
+        text: 'قبل از شلیک هر موشک، فلش چشمک‌زن (!) در لبه صفحه ظاهر می‌شود تا جهت را ببینید. موشک‌ها از شما سریع‌ترند و تعقیبتان می‌کنند.'
+      },
+      {
+        title: '۳. افزایش فاصله با مانور دادن هواپیما',
+        text: 'وقتی موشک به شما نزدیک شد، با مانورهای پی‌درپی به چپ و راست پرواز کنید؛ با هر مانور هواپیما، فاصله موشک از شما بیشتر می‌شود!'
+      },
+      {
+        title: '۴. به هم کوبیدن موشک‌ها (۴۰ ثانیه بقا = کلید!)',
+        text: 'موشک‌ها را به هم بکوبید! اگر ۴۰ ثانیه زنده بمانید برنده کلید می‌شوید. در مجموع ۳ فرصت بازی دارید (هر پرواز ۳ جان):'
+      }
+    ];
+
+    const tutorial = {
+      slide: 0,
+      time: 0,
+      setSlide(idx) {
+        this.slide = Math.max(0, Math.min(SLIDES.length - 1, idx));
+        this.time = 0;
+        tutTitleEl.textContent = SLIDES[this.slide].title;
+        tutTextEl.textContent = SLIDES[this.slide].text;
+        showcaseEl.classList.toggle('hidden', this.slide !== 3);
+        prevSlideBtn.disabled = this.slide === 0;
+        nextSlideBtn.disabled = this.slide === SLIDES.length - 1;
+
+        tutDotsEl.innerHTML = '';
+        for (let i = 0; i < SLIDES.length; i++) {
+          const d = document.createElement('div');
+          d.className = 'dot' + (i === this.slide ? ' active' : '');
+          d.addEventListener('click', () => this.setSlide(i));
+          tutDotsEl.appendChild(d);
+        }
+      },
+      draw(dt) {
+        this.time += dt;
+        const w = tutCanvas.width, h = tutCanvas.height;
+        tctx.fillStyle = '#38bdf8'; tctx.fillRect(0, 0, w, h);
+
+        if (this.slide === 0) {
+          const cycle = this.time % 4.4, isLeftSpot = cycle < 2.2, localT = isLeftSpot ? cycle / 2.2 : (cycle - 2.2) / 2.2;
+          const jx = isLeftSpot ? 78 : 302, jy = isLeftSpot ? 105 : 98;
+          const dragAng = isLeftSpot ? (-Math.PI*0.72 + Math.sin(localT*Math.PI)*0.25) : (-Math.PI*0.28 - Math.sin(localT*Math.PI)*0.25);
+          const dragDist = Math.min(1, localT * 2.4) * 20;
+          const planeAng = -Math.PI/2 + (isLeftSpot ? -0.55 : 0.55) * Math.min(1, localT*1.8);
+          const driftY = (this.time * 135) % 210, driftX = (isLeftSpot ? 1 : -1) * 35;
+          tctx.fillStyle = 'rgba(255,255,255,0.35)';
+          for (let i = 0; i < 6; i++) {
+            const cx = ((i * 92 + driftX + 420) % 420) - 20, cy = ((i * 55 + driftY) % 210) - 25;
+            tctx.beginPath(); tctx.arc(cx, cy, 17 + (i%3)*5, 0, Math.PI*2); tctx.arc(cx+11, cy-4, 13, 0, Math.PI*2); tctx.fill();
+          }
+          drawPlaneShape(tctx, w*0.5, h*0.48, planeAng, isLeftSpot ? -0.8 : 0.8);
+          const fade = localT < 0.85 ? 1 : (1 - localT) / 0.15;
+          tctx.globalAlpha = Math.max(0, fade);
+          tctx.strokeStyle = 'rgba(255,255,255,0.65)'; tctx.lineWidth = 2.2;
+          tctx.beginPath(); tctx.arc(jx, jy, 27, 0, Math.PI*2); tctx.stroke();
+          const kx = jx + Math.cos(dragAng)*dragDist, ky = jy + Math.sin(dragAng)*dragDist;
+          tctx.fillStyle = 'rgba(255,255,255,0.9)'; tctx.beginPath(); tctx.arc(kx, ky, 10, 0, Math.PI*2); tctx.fill();
+          tctx.strokeStyle = 'rgba(250,204,21,0.85)'; tctx.lineWidth = 2; tctx.beginPath(); tctx.arc(kx, ky, 15, 0, Math.PI*2); tctx.stroke();
+          tctx.fillStyle = 'rgba(15,23,42,0.75)'; tctx.font = 'bold 11px Tahoma'; tctx.textAlign = 'center';
+          tctx.fillText('اینجا لمس شد!', jx, jy + 42);
+          tctx.globalAlpha = 1;
+        } else if (this.slide === 1) {
+          const cycle = this.time % 3.6;
+          drawPlaneShape(tctx, 110, 82, 0, 0);
+          if (cycle < 1.5) {
+            const pulse = 0.5 + 0.5 * Math.sin(cycle * 16), wx = w - 28, wy = 82;
+            tctx.strokeStyle = '#ef4444'; tctx.globalAlpha = 0.4 + pulse*0.5; tctx.lineWidth = 2.5;
+            tctx.beginPath(); tctx.arc(wx, wy, 17 - (cycle/1.5)*5, 0, Math.PI*2); tctx.stroke(); tctx.globalAlpha = 1;
+            tctx.save(); tctx.translate(wx, wy); tctx.rotate(Math.PI);
+            tctx.fillStyle = pulse > 0.4 ? '#facc15' : '#ef4444';
+            tctx.beginPath(); tctx.moveTo(12,0); tctx.lineTo(-8,-8); tctx.lineTo(-8,8); tctx.closePath(); tctx.fill(); tctx.restore();
+            tctx.fillStyle = '#0f172a'; tctx.font = 'bold 11px Tahoma'; tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+            tctx.fillText('!', wx, wy + 1);
+            tctx.fillStyle = 'rgba(15,23,42,0.75)'; tctx.fillText('هشدار پیش از شلیک...', w - 95, wy - 26);
+          } else {
+            const p = (cycle - 1.5) / 2.1, mx = (w + 15) - p * 235, my = 82 + Math.sin(p*4)*8;
+            tctx.strokeStyle = 'rgba(255,255,255,0.75)'; tctx.lineWidth = 4; tctx.lineCap = 'round';
+            tctx.beginPath(); tctx.moveTo(Math.min(w, mx+65), 82); tctx.lineTo(mx, my); tctx.stroke();
+            drawMissileShape(tctx, 'normal', mx, my, Math.PI, Math.random());
+          }
+        } else if (this.slide === 2) {
+          const t = (this.time % 4.4) / 4.4;
+          let px, py, pAng, bank = 0, mx, my, mAng;
+          tctx.strokeStyle = 'rgba(255,255,255,0.28)'; tctx.setLineDash([4,4]); tctx.lineWidth = 2;
+          tctx.beginPath(); tctx.moveTo(35, 86); tctx.lineTo(115, 86);
+          for (let k = 0; k <= 30; k++) { const uk = k/30; tctx.lineTo(115 + uk*225, 86 - Math.sin(uk*Math.PI*3)*36); }
+          tctx.stroke(); tctx.setLineDash([]);
+          if (t < 0.25) {
+            px = 35 + (t/0.25)*80; py = 86; pAng = 0; mx = px - 28; my = 86; mAng = 0;
+          } else {
+            const u = Math.min(1, (t - 0.25) / 0.68);
+            px = 115 + u*225; py = 86 - Math.sin(u*Math.PI*3)*36;
+            pAng = Math.atan2(-36*(Math.PI*3/225)*Math.cos(u*Math.PI*3), 1); bank = Math.cos(u*Math.PI*3);
+            const gap = 28 + u*94; mx = px - gap;
+            const mu = Math.max(0, u - 0.14); my = 86 - Math.sin(mu*Math.PI*3)*20;
+            mAng = Math.atan2(-20*(Math.PI*3/225)*Math.cos(mu*Math.PI*3), 1);
+          }
+          tctx.strokeStyle = 'rgba(255,255,255,0.7)'; tctx.lineWidth = 3; tctx.lineCap = 'round';
+          tctx.beginPath(); tctx.moveTo(Math.max(10, mx-50), 86); tctx.lineTo(mx, my); tctx.stroke();
+          drawMissileShape(tctx, 'fast', mx, my, mAng, Math.random());
+          drawPlaneShape(tctx, px, py, pAng, bank);
+          tctx.fillStyle = 'rgba(15,23,42,0.82)'; tctx.font = 'bold 11.5px Tahoma'; tctx.textAlign = 'center';
+          tctx.fillText(t < 0.28 ? 'فاصله نزدیک است...' : 'با مانور، فاصله بیشتر می‌شود!', w/2, 22);
+        } else {
+          const cycle = this.time % 4.3, hookP = Math.min(1, cycle / 2.6);
+          const px = cycle < 2.6 ? 55 + Math.sin(hookP*Math.PI*0.85)*165 : 130 - ((cycle-2.6)/1.7)*75;
+          const py = cycle < 2.6 ? 112 - Math.pow(hookP, 1.3)*78 : 34 - ((cycle-2.6)/1.7)*8;
+          const prevHook = Math.max(0, hookP - 0.02);
+          const pAng = cycle < 2.6 ? Math.atan2(py - (112 - Math.pow(prevHook,1.3)*78), px - (55 + Math.sin(prevHook*Math.PI*0.85)*165)) : Math.atan2(-8, -75);
+          const hitPt = { x: 195, y: 86 }, a0 = { x: 18, y: 144 }, ac = { x: 132, y: 122 }, b0 = { x: 362, y: 132 }, bc = { x: 264, y: 112 };
+          if (cycle < 2.4) {
+            const q = cycle / 2.4;
+            const posA = qBezierPt(a0, ac, hitPt, q), angA = qBezierAng(a0, ac, hitPt, q);
+            const posB = qBezierPt(b0, bc, hitPt, q), angB = qBezierAng(b0, bc, hitPt, q);
+            drawMissileShape(tctx, 'normal', posA.x, posA.y, angA, Math.random());
+            drawMissileShape(tctx, 'hyper', posB.x, posB.y, angB, Math.random());
+          } else {
+            const ep = Math.min(1, (cycle - 2.4) / 1.5);
+            tctx.strokeStyle = `rgba(253,224,71,${Math.max(0,1-ep)})`; tctx.lineWidth = 3.5*(1-ep*0.6);
+            tctx.beginPath(); tctx.arc(hitPt.x, hitPt.y, 8 + ep*48, 0, Math.PI*2); tctx.stroke();
+            tctx.fillStyle = '#fde047'; tctx.font = 'bold 14px Tahoma'; tctx.textAlign = 'center';
+            tctx.fillText('💥 برخورد و انهدام!', hitPt.x, hitPt.y - 14 - ep*12);
+          }
+          drawPlaneShape(tctx, px, py, pAng, cycle < 2.6 && hookP > 0.35 ? -0.9 : 0);
+        }
+      }
+    };
+
+    prevSlideBtn.addEventListener('click', () => tutorial.setSlide(tutorial.slide - 1));
+    nextSlideBtn.addEventListener('click', () => tutorial.setSlide(tutorial.slide + 1));
+    document.getElementById('showTutBtn').addEventListener('click', () => {
+      document.getElementById('endScreen').classList.add('hidden');
+      document.getElementById('startScreen').classList.remove('hidden');
+      tutorial.setSlide(0);
+    });
+
+    let tutSwipeX = null;
+    document.getElementById('tutBox').addEventListener('pointerdown', (e) => { tutSwipeX = e.clientX; });
+    document.getElementById('tutBox').addEventListener('pointerup', (e) => {
+      if (tutSwipeX === null) return;
+      const dx = e.clientX - tutSwipeX; tutSwipeX = null;
+      if (Math.abs(dx) > 40) { if (dx > 0) tutorial.setSlide(tutorial.slide + 1); else tutorial.setSlide(tutorial.slide - 1); }
+    });
+    tutorial.setSlide(0);
+
+    // =====================================
+    // کش ابرها
+    // =====================================
+    function createCloudSprite(r, alpha) {
+      const pad = 4, w = Math.ceil(r*2.4 + pad*2), h = Math.ceil(r*2.1 + pad*2);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const cctx = c.getContext('2d'), cx = w/2, cy = h/2;
+      cctx.fillStyle = `rgba(255,255,255,${alpha})`;
+      cctx.beginPath(); cctx.arc(cx, cy, r, 0, Math.PI*2);
+      cctx.arc(cx + r*0.55, cy - r*0.18, r*0.68, 0, Math.PI*2);
+      cctx.arc(cx - r*0.55, cy + r*0.12, r*0.62, 0, Math.PI*2);
+      cctx.fill(); return c;
+    }
+    const CLOUD_SPRITES = [createCloudSprite(75, 0.18), createCloudSprite(55, 0.22), createCloudSprite(48, 0.36), createCloudSprite(32, 0.40)];
+
+    // =====================================
+    // وضعیت بازی اصلی + ثبت ۳ فرصت و شرط برد ۴۰ ثانیه
+    // =====================================
+    let running = false, gameFinished = false;
+    let survivalTime = 0, crashes = 0, currentLevel = 1, nearDodges = 0, spawnTimer = 0;
+
+    let plane = { x: 0, y: 0, angle: -Math.PI/2, speed: PLANE_BASE_SPEED, turnSpeed: 5.4, radius: 8.5, hp: 3, invuln: 0, bank: 0, smoothTurnSigned: 0 };
+    let warnings = [], missiles = [], particles = [], shockwaves = [], floatTexts = [], clouds = [];
+    const joystick = { active: false, pointerId: null, sx: 0, sy: 0, cx: 0, cy: 0, targetAngle: null };
+
+    const CLOUD_AREA = 2600;
+    function initClouds() {
+      clouds = [];
+      for (let i = 0; i < 40; i++) {
+        const far = i < 20, sprite = far ? CLOUD_SPRITES[i%2] : CLOUD_SPRITES[2 + (i%2)];
+        clouds.push({ x: (Math.random()-0.5)*CLOUD_AREA, y: (Math.random()-0.5)*CLOUD_AREA, sprite, hw: sprite.width/2, hh: sprite.height/2, parallax: far ? 0.65 : 1.2 });
+      }
+    }
+
+    function getThreatLevel() { return 1 + Math.floor((crashes * 1.2 + survivalTime * 0.2) / 5); }
+
+    function pickMissileType() {
+      const r = Math.random(), progress = crashes + survivalTime * 0.15;
+      if (progress < 3) return r < 0.40 ? MISSILE_TYPES.heavy : MISSILE_TYPES.normal;
+      if (progress < 7) return r < 0.20 ? MISSILE_TYPES.heavy : (r < 0.60 ? MISSILE_TYPES.normal : MISSILE_TYPES.fast);
+      if (progress < 13) return r < 0.10 ? MISSILE_TYPES.heavy : (r < 0.35 ? MISSILE_TYPES.normal : (r < 0.78 ? MISSILE_TYPES.fast : MISSILE_TYPES.hyper));
+      return r < 0.15 ? MISSILE_TYPES.normal : (r < 0.55 ? MISSILE_TYPES.fast : MISSILE_TYPES.hyper);
+    }
+
+    function startGame() {
+      if (gameFinished || attemptsUsed >= MAX_ATTEMPTS) return;
+      audio.init();
+      attemptsUsed++;
+      localStorage.setItem(ATTEMPT_LS_KEY, String(attemptsUsed));
+
+      plane = { x: 0, y: 0, angle: -Math.PI/2, speed: PLANE_BASE_SPEED, turnSpeed: 5.4, radius: 8.5, hp: 3, invuln: 0, bank: 0, smoothTurnSigned: 0 };
+      survivalTime = 0; crashes = 0; currentLevel = 1; nearDodges = 0; spawnTimer = 1.6;
+      warnings = []; missiles = []; particles = []; shockwaves = []; floatTexts = [];
+      joystick.active = false; joystick.pointerId = null; joystick.targetAngle = null;
+      initClouds();
+
+      queueMissileWarning(-1);
+      queueMissileWarning(1);
+
+      running = true;
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('endScreen').classList.add('hidden');
+      updateHUD();
+    }
+
+    async function handleWin() {
+      if (gameFinished) return;
+      gameFinished = true;
+      running = false;
+      joystick.active = false; joystick.pointerId = null;
+      Core.playSquidChime();
+
+      await Core.finishGame(GAME_DAY, true);
+
+      const winEl = document.getElementById('winScreen');
+      if (alreadyHadKey && stateData.player.show_in_list !== null) {
+        document.getElementById('winCardContent').innerHTML = `
+          <div style="font-size:4rem; margin-bottom:10px;">🏆</div>
+          <h1 style="color:#facc15; margin-bottom:8px;">۴۰ ثانیه زنده ماندید!</h1>
+          <p style="color:#e2e8f0;">آفرین! چالش روز سوم را هم با موفقیت بردید.<br>(شما از قبل کلید فینال را در اختیار دارید و کلید جدیدی ثبت نشد)</p>
+          <button class="btn-teal" onclick="Core.go('countdown.html')">بازگشت و مشاهده تایمر شب یلدا ←</button>
+        `;
+      }
+      winEl.classList.remove('hidden');
+    }
+
+    window.chooseVisibility = async (show) => {
+      Core.playSound(640);
+      await Core.setVisibility(show);
+      Core.go('countdown.html');
+    };
+
+    async function handleAttemptFailed() {
+      running = false;
+      joystick.active = false; joystick.pointerId = null;
+      audio.beep(200, 45, 0.35, 'sawtooth', 0.25);
+
+      const left = MAX_ATTEMPTS - attemptsUsed;
+      if (left > 0) {
+        document.getElementById('finalTime').textContent = survivalTime.toFixed(1) + 's';
+        document.getElementById('finalCrashes').textContent = crashes;
+        document.getElementById('finalDodges').textContent = nearDodges;
+        document.getElementById('attemptsLeftTxt').innerHTML = `این پرواز به پایان رسید. شما هنوز <strong>${Core.toFa(left)} فرصت دیگر</strong> برای رسیدن به ۴۰ ثانیه دارید!`;
+        document.getElementById('restartBtn').textContent = `پرواز مجدد (${Core.toFa(left)} فرصت باقی‌مانده) 🚀`;
+        document.getElementById('endScreen').classList.remove('hidden');
+      } else {
+        await finalizeLose();
+      }
+    }
+
+    async function finalizeLose() {
+      if (gameFinished) return;
+      gameFinished = true;
+      running = false;
+      await Core.finishGame(GAME_DAY, false);
+
+      if (alreadyHadKey) {
+        document.getElementById('finalLoseMsg').innerHTML = `هر ۳ فرصت روز سوم تمام شد، اما نگران نباشید؛ <strong>شما از قبل کلید فینال را دارید!</strong><br>زمان باقی‌مانده تا فینال شب یلدا:`;
+      }
+      document.getElementById('finalLoseScreen').classList.remove('hidden');
+      Core.startServerCountdown(document.getElementById('lose-cd'), stateData.server_now, stateData.next_open);
+    }
+
+    function queueMissileWarning(forcedSide = null) {
+      const side = forcedSide ?? (Math.random() < 0.5 ? -1 : 1);
+      const deg = 55 + Math.random() * 105;
+      warnings.push({ relAngle: plane.angle + side * ((deg * Math.PI) / 180), type: pickMissileType(), timer: 1.25, maxTimer: 1.25 });
+      audio.beep(780, 920, 0.10, 'sine', 0.07);
+    }
+
+    function launchMissileFromWarning(wItem) {
+      const spawnDist = Math.max(Math.hypot(canvas.width/2, canvas.height/2) + 140, 600);
+      const x = plane.x + Math.cos(wItem.relAngle) * spawnDist;
+      const y = plane.y + Math.sin(wItem.relAngle) * spawnDist;
+      const initialAngle = Math.atan2(plane.y - y, plane.x - x);
+      const t = wItem.type, cruiseSpeed = t.cruiseSpeed + Math.min(45, crashes * 1.8);
+      missiles.push({
+        x, y, angle: initialAngle, visualAngle: initialAngle,
+        vx: Math.cos(initialAngle)*cruiseSpeed, vy: Math.sin(initialAngle)*cruiseSpeed,
+        type: t, cruiseSpeed, maxTurnRate: t.turnRate, radius: t.radius, fuel: t.fuel,
+        trail: [{ x, y }], lastTrailX: x, lastTrailY: y, closestDist: Infinity, inCloseZone: false, dodgeCounted: false
+      });
+    }
+
+    function addExplosion(x, y, count = 20, color = '#f97316', withShockwave = false) {
+      if (particles.length > 90) particles.splice(0, 22);
+      for (let i = 0; i < count; i++) {
+        const a = Math.random()*Math.PI*2, spd = 45 + Math.random()*210;
+        particles.push({ x, y, vx: Math.cos(a)*spd, vy: Math.sin(a)*spd, life: 0.32 + Math.random()*0.32, maxLife: 0.64, size: 2.5 + Math.random()*3.5, color: i%2===0 ? color : '#fef08a' });
+      }
+      if (withShockwave) {
+        if (shockwaves.length > 6) shockwaves.shift();
+        shockwaves.push({ x, y, r: 6, maxR: 54, life: 0.34, maxLife: 0.34, color });
+      }
+    }
+
+    function addText(x, y, text, color = '#fff') { floatTexts.push({ x, y, text, color, life: 0.9 }); }
+    function angleDiff(target, current) { return Math.atan2(Math.sin(target - current), Math.cos(target - current)); }
+
+    function getEdgeIndicatorPos(wx, wy, margin = 24, topMargin = 82) {
+      const w = canvas.width, h = canvas.height, cx = w/2, cy = h/2;
+      const sx = cx + (wx - plane.x), sy = cy + (wy - plane.y);
+      const left = margin, right = w - margin, top = topMargin, bottom = h - margin;
+      if (sx >= left && sx <= right && sy >= top && sy <= bottom) return null;
+      const dx = sx - cx, dy = sy - cy;
+      const tx = dx > 0 ? (right - cx)/dx : dx < 0 ? (left - cx)/dx : Infinity;
+      const ty = dy > 0 ? (bottom - cy)/dy : dy < 0 ? (top - cy)/dy : Infinity;
+      const t = Math.min(tx, ty);
+      return { x: cx + dx*t, y: cy + dy*t, ang: Math.atan2(dy, dx) };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!running || joystick.active) return;
+      joystick.active = true; joystick.pointerId = e.pointerId;
+      joystick.sx = e.clientX; joystick.sy = e.clientY;
+      joystick.cx = e.clientX; joystick.cy = e.clientY;
+      joystick.targetAngle = null;
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!joystick.active || e.pointerId !== joystick.pointerId) return;
+      joystick.cx = e.clientX; joystick.cy = e.clientY;
+      const dx = joystick.cx - joystick.sx, dy = joystick.cy - joystick.sy;
+      if (dx*dx + dy*dy > 16) joystick.targetAngle = Math.atan2(dy, dx);
+    });
+    function releaseJoystick(e) {
+      if (!joystick.active || (e && e.pointerId !== joystick.pointerId)) return;
+      joystick.active = false; joystick.pointerId = null; joystick.targetAngle = null;
+    }
+    window.addEventListener('pointerup', releaseJoystick);
+    window.addEventListener('pointercancel', releaseJoystick);
+
+    document.getElementById('startBtn').addEventListener('click', startGame);
+    document.getElementById('restartBtn').addEventListener('click', startGame);
+
+    const INV_SQRT2 = 0.70710678;
+
+    function stepPhysics(dt) {
+      survivalTime += dt;
+      if (survivalTime >= WIN_SECONDS) {
+        survivalTime = WIN_SECONDS;
+        updateHUD();
+        handleWin();
+        return;
+      }
+
+      if (plane.invuln > 0) plane.invuln -= dt;
+
+      let turnDir = 0;
+      const prevPlaneAngle = plane.angle;
+      if (joystick.active && joystick.targetAngle !== null) {
+        const diff = angleDiff(joystick.targetAngle, plane.angle), step = plane.turnSpeed * dt;
+        if (Math.abs(diff) > 0.02) { plane.angle += Math.sign(diff) * Math.min(Math.abs(diff), step); turnDir = Math.sign(diff); }
+      }
+      plane.bank += (turnDir - plane.bank) * Math.min(1, 14 * dt);
+
+      const planeSignedDelta = angleDiff(plane.angle, prevPlaneAngle);
+      const planeSignedRate = dt > 0 ? planeSignedDelta / dt : 0;
+      plane.smoothTurnSigned += (Math.max(-1, Math.min(1, planeSignedRate / plane.turnSpeed)) - plane.smoothTurnSigned) * Math.min(1, 14 * dt);
+      const s = plane.smoothTurnSigned, a = Math.abs(s);
+
+      const vx = Math.cos(plane.angle) * plane.speed, vy = Math.sin(plane.angle) * plane.speed;
+      plane.x += vx * dt; plane.y += vy * dt;
+
+      const halfArea = CLOUD_AREA / 2;
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        c.x -= vx * c.parallax * dt; c.y -= vy * c.parallax * dt;
+        if (c.x < -halfArea) c.x += CLOUD_AREA; if (c.x > halfArea) c.x -= CLOUD_AREA;
+        if (c.y < -halfArea) c.y += CLOUD_AREA; if (c.y > halfArea) c.y -= CLOUD_AREA;
+      }
+
+      for (let i = warnings.length - 1; i >= 0; i--) {
+        warnings[i].timer -= dt;
+        if (warnings[i].timer <= 0) { launchMissileFromWarning(warnings[i]); warnings.splice(i, 1); }
+      }
+
+      const newLevel = getThreatLevel();
+      if (newLevel > currentLevel) {
+        currentLevel = newLevel;
+        audio.beep(520, 1040, 0.25, 'triangle', 0.14);
+        addText(plane.x, plane.y - 40, `⚡ سطح خطر ${currentLevel}!`, '#facc15');
+      }
+
+      spawnTimer -= dt;
+      const maxMissiles = Math.min(14, 3 + Math.floor(crashes/2) + Math.floor(survivalTime/18));
+      const spawnInterval = Math.max(0.85, 2.9 - crashes*0.10 - survivalTime*0.012);
+      if (spawnTimer <= 0) {
+        if (missiles.length + warnings.length < maxMissiles) queueMissileWarning();
+        spawnTimer = spawnInterval;
+      }
+
+      for (let i = missiles.length - 1; i >= 0; i--) {
+        const m = missiles[i];
+        m.fuel -= dt;
+        const distBefore = Math.hypot(m.x - plane.x, m.y - plane.y);
+        const targetAngle = Math.atan2(plane.y - m.y, plane.x - m.x);
+        const diff = angleDiff(targetAngle, m.angle);
+        m.angle += Math.sign(diff) * Math.min(Math.abs(diff), m.maxTurnRate * dt);
+
+        const cosA = Math.cos(m.angle), sinA = Math.sin(m.angle);
+        const blend = Math.min(1, (2.8 + (1 - a) * 3.4) * dt);
+        m.vx += (cosA * m.cruiseSpeed - m.vx) * blend;
+        m.vy += (sinA * m.cruiseSpeed - m.vy) * blend;
+
+        if (a > 0.005) {
+          const engageFactor = Math.max(0.35, Math.min(1, 1 - (distBefore - 280) / 550));
+          const pushAccel = (380 + (m.cruiseSpeed - PLANE_BASE_SPEED) * 2.8) * engageFactor;
+          const localF = -INV_SQRT2 * a, localR = -INV_SQRT2 * s;
+          m.vx += (cosA * localF - sinA * localR) * pushAccel * dt;
+          m.vy += (sinA * localF + cosA * localR) * pushAccel * dt;
+        }
+
+        m.visualAngle += angleDiff(Math.atan2(m.vy, m.vx), m.visualAngle) * Math.min(1, 18 * dt);
+        m.x += m.vx * dt; m.y += m.vy * dt;
+
+        if (Math.hypot(m.x - m.lastTrailX, m.y - m.lastTrailY) >= 6) {
+          m.trail.push({ x: m.x, y: m.y });
+          m.lastTrailX = m.x; m.lastTrailY = m.y;
+          if (m.trail.length > 34) m.trail.shift();
+        }
+
+        const dist = Math.hypot(m.x - plane.x, m.y - plane.y);
+        if (dist < plane.radius + m.radius) {
+          if (plane.invuln <= 0) {
+            plane.hp--; plane.invuln = 1.3;
+            addExplosion(m.x, m.y, 22, '#f43f5e', true);
+            audio.beep(180, 50, 0.25, 'sawtooth', 0.2);
+            addText(plane.x, plane.y - 20, 'ضربه! (-۱ جان)', '#fca5a5');
+            missiles.splice(i, 1);
+            if (plane.hp <= 0) { updateHUD(); handleAttemptFailed(); return; }
+          } else {
+            addExplosion(m.x, m.y, 12);
+            missiles.splice(i, 1);
+          }
+          continue;
+        }
+
+        if (dist < 65) { m.inCloseZone = true; if (dist < m.closestDist) m.closestDist = dist; }
+        if (m.inCloseZone && !m.dodgeCounted && dist > m.closestDist + 14) { m.dodgeCounted = true; nearDodges++; }
+        if (dist > 130) { m.inCloseZone = false; m.dodgeCounted = false; m.closestDist = Infinity; }
+        if (m.fuel <= 0) { addExplosion(m.x, m.y, 8); missiles.splice(i, 1); }
+      }
+
+      for (let i = missiles.length - 1; i >= 0; i--) {
+        for (let j = i - 1; j >= 0; j--) {
+          const aM = missiles[i], bM = missiles[j];
+          if (!aM || !bM) continue;
+          if (Math.hypot(aM.x - bM.x, aM.y - bM.y) < aM.radius + bM.radius + 3) {
+            const mx = (aM.x + bM.x)/2, my = (aM.y + bM.y)/2;
+            const expColor = aM.type.id === 'hyper' || bM.type.id === 'hyper' ? '#e879f9' : '#f97316';
+            addExplosion(mx, my, 24, expColor, true);
+            audio.beep(150, 35, 0.25, 'sawtooth', 0.16);
+            crashes += 2; spawnTimer = Math.min(spawnTimer, 0.8);
+            addText(mx, my, 'برخورد!', '#fde047');
+            missiles.splice(i, 1); missiles.splice(j, 1); i--;
+          }
+        }
+      }
+
+      for (let i = shockwaves.length - 1; i >= 0; i--) {
+        const sw = shockwaves[i]; sw.life -= dt; sw.r += (sw.maxR - sw.r) * Math.min(1, 12*dt);
+        if (sw.life <= 0) shockwaves.splice(i, 1);
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i]; p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.94; p.vy *= 0.94; p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+      }
+      for (let i = floatTexts.length - 1; i >= 0; i--) {
+        const ft = floatTexts[i]; ft.y -= 32*dt; ft.life -= dt;
+        if (ft.life <= 0) floatTexts.splice(i, 1);
+      }
+    }
+
+    function update(dt) {
+      if (!running) return;
+      const steps = Math.max(1, Math.ceil(dt / 0.01)), subDt = dt / steps;
+      for (let s = 0; s < steps; s++) { if (!running) break; stepPhysics(subDt); }
+      if (running) updateHUD();
+    }
+
+    function updateHUD() {
+      document.getElementById('timeVal').textContent = survivalTime.toFixed(1) + 's';
+      document.getElementById('crashVal').textContent = crashes;
+      document.getElementById('levelVal').textContent = `سطح خطر ${currentLevel}`;
+      document.getElementById('attemptVal').textContent = `${Core.toFa(attemptsUsed)} از ${Core.toFa(MAX_ATTEMPTS)}`;
+      let hearts = '';
+      for (let i = 0; i < 3; i++) hearts += i < plane.hp ? '❤️' : '🖤';
+      document.getElementById('heartsVal').textContent = hearts;
+    }
+
+    function drawTrailBatched(m) {
+      const tr = m.trail, len = tr.length;
+      if (len < 2) return;
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (len <= 5) {
+        ctx.strokeStyle = m.type.trailBuckets[2]; ctx.lineWidth = m.type.trailWidth;
+        ctx.beginPath(); ctx.moveTo(tr[0].x, tr[0].y);
+        for (let i = 1; i < len; i++) ctx.lineTo(tr[i].x, tr[i].y);
+        ctx.stroke(); return;
+      }
+      const i1 = Math.floor(len/3), i2 = Math.floor((len*2)/3);
+      const ranges = [[0, i1, 0.35], [i1, i2, 0.68], [i2, len - 1, 1.0]];
+      for (let b = 0; b < 3; b++) {
+        const start = ranges[b][0], end = ranges[b][1];
+        if (end <= start) continue;
+        ctx.strokeStyle = m.type.trailBuckets[b]; ctx.lineWidth = m.type.trailWidth * ranges[b][2];
+        ctx.beginPath(); ctx.moveTo(tr[start].x, tr[start].y);
+        for (let i = start + 1; i < end; i++) ctx.quadraticCurveTo(tr[i].x, tr[i].y, (tr[i].x + tr[i+1].x)*0.5, (tr[i].y + tr[i+1].y)*0.5);
+        ctx.lineTo(tr[end].x, tr[end].y); ctx.stroke();
+      }
+    }
+
+    function draw() {
+      const w = canvas.width, h = canvas.height, hw = w/2, hh = h/2;
+      ctx.fillStyle = '#38bdf8'; ctx.fillRect(0, 0, w, h);
+
+      for (let i = 0; i < clouds.length; i++) {
+        const c = clouds[i];
+        if (c.x + c.hw < -hw || c.x - c.hw > hw || c.y + c.hh < -hh || c.y - c.hh > hh) continue;
+        ctx.drawImage(c.sprite, hw + c.x - c.hw, hh + c.y - c.hh);
+      }
+
+      ctx.save();
+      ctx.translate(hw - plane.x, hh - plane.y);
+
+      for (let i = 0; i < missiles.length; i++) {
+        const m = missiles[i];
+        drawTrailBatched(m);
+        drawMissileShape(ctx, m.type.id, m.x, m.y, m.visualAngle ?? m.angle, Math.random());
+      }
+
+      if (running) {
+        const blink = plane.invuln > 0 && Math.floor(plane.invuln * 12) % 2 === 0;
+        if (!blink) drawPlaneShape(ctx, plane.x, plane.y, plane.angle, plane.bank);
+      }
+
+      for (let i = 0; i < shockwaves.length; i++) {
+        const sw = shockwaves[i], ratio = Math.max(0, sw.life / sw.maxLife);
+        ctx.globalAlpha = ratio; ctx.strokeStyle = sw.color; ctx.lineWidth = 4*ratio + 1;
+        ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI*2); ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i]; ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
+        ctx.fillRect(p.x - p.size*0.5, p.y - p.size*0.5, p.size, p.size);
+      }
+      ctx.globalAlpha = 1;
+
+      if (floatTexts.length > 0) {
+        ctx.font = 'bold 14px Tahoma'; ctx.textAlign = 'center';
+        for (let i = 0; i < floatTexts.length; i++) {
+          const ft = floatTexts[i]; ctx.globalAlpha = Math.max(0, ft.life); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+
+      if (running) {
+        for (let i = 0; i < warnings.length; i++) {
+          const wItem = warnings[i];
+          const pos = getEdgeIndicatorPos(plane.x + Math.cos(wItem.relAngle)*1000, plane.y + Math.sin(wItem.relAngle)*1000, 28, 86);
+          if (!pos) continue;
+          const pulse = 0.5 + 0.5*Math.sin(wItem.timer*16);
+          ctx.save(); ctx.translate(pos.x, pos.y);
+          ctx.strokeStyle = wItem.type.arrowColor; ctx.globalAlpha = 0.45 + pulse*0.5; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(0, 0, 18 - (1 - wItem.timer/wItem.maxTimer)*5, 0, Math.PI*2); ctx.stroke(); ctx.globalAlpha = 1;
+          ctx.save(); ctx.rotate(pos.ang);
+          ctx.fillStyle = pulse > 0.4 ? '#facc15' : wItem.type.arrowColor;
+          ctx.beginPath(); ctx.moveTo(12,0); ctx.lineTo(-8,-8); ctx.lineTo(-8,8); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+          ctx.fillStyle = '#0f172a'; ctx.font = 'bold 11px Tahoma'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText('!', 0, 1); ctx.restore();
+        }
+        for (let i = 0; i < missiles.length; i++) {
+          const m = missiles[i], pos = getEdgeIndicatorPos(m.x, m.y, 24, 84);
+          if (!pos) continue;
+          ctx.save(); ctx.translate(pos.x, pos.y); ctx.rotate(pos.ang);
+          ctx.fillStyle = m.type.arrowColor;
+          ctx.beginPath(); ctx.moveTo(11,0); ctx.lineTo(-8,-7); ctx.lineTo(-8,7); ctx.closePath(); ctx.fill();
+          ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+        }
+      }
+
+      if (joystick.active && running) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(joystick.sx, joystick.sy, 38, 0, Math.PI*2); ctx.stroke();
+        const dx = joystick.cx - joystick.sx, dy = joystick.cy - joystick.sy, d = Math.hypot(dx, dy), r = Math.min(34, d);
+        const kx = d > 0 ? joystick.sx + (dx/d)*r : joystick.sx, ky = d > 0 ? joystick.sy + (dy/d)*r : joystick.sy;
+        ctx.fillStyle = 'rgba(255,255,255,0.7)'; ctx.beginPath(); ctx.arc(kx, ky, 14, 0, Math.PI*2); ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    const startScreenEl = document.getElementById('startScreen');
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      if (running) {
+        update(dt);
+        draw();
+      } else {
+        draw();
+        if (!startScreenEl.classList.contains('hidden')) tutorial.draw(dt);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // =====================================
+    // بررسی مجوز ورود به بازی روز سوم از سرور
+    // =====================================
+    (async () => {
+      initClouds();
+      requestAnimationFrame(loop);
+
+      stateData = await Core.fetchState();
+      if (!stateData || !stateData.player) { Core.go('index.html'); return; }
+
+      alreadyHadKey = Boolean(stateData.player.has_final_key);
+      const status = stateData.player[`day${GAME_DAY}_status`];
+      const authSession = sessionStorage.getItem('sy_authorized_day') === String(GAME_DAY);
+
+      if (status !== 'started' || !authSession) {
+        Core.go('countdown.html');
+        return;
+      }
+
+      document.getElementById('loadingScreen').classList.add('hidden');
+
+      // اگر بازیکن قبلاً هر ۳ فرصت را مصرف کرده و رفرش کرده باشد
+      if (attemptsUsed >= MAX_ATTEMPTS) {
+        await finalizeLose();
+        return;
+      }
+
+      const left = MAX_ATTEMPTS - attemptsUsed;
+      document.getElementById('startBtn').textContent = `شروع پرواز (فرصت ${Core.toFa(attemptsUsed + 1)} از ${Core.toFa(MAX_ATTEMPTS)}) 🚀`;
+      document.getElementById('attemptVal').textContent = `${Core.toFa(attemptsUsed + 1)} از ${Core.toFa(MAX_ATTEMPTS)}`;
+      startScreenEl.classList.remove('hidden');
+    })();
+  </script>
+</body>
+</html>
