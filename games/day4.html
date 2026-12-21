@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>فینال شب یلدا: همستر کامبت | SQUID YALDA</title>
+  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-panel: #1c1f24;
+      --bg-card: #272a2f;
+      --gold: #f3ba2f;
+      --gold-light: #ffe07d;
+      --text-muted: #8b8e93;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: #000; color: #fff; font-family: 'Vazirmatn', system-ui, sans-serif;
+      display: flex; justify-content: center; align-items: center; touch-action: manipulation;
+    }
+    #bgCanvas, .vignette { display: none !important; }
+
+    #app {
+      position: relative; width: 100%; height: 100dvh; max-width: 440px;
+      background: var(--bg-black); display: flex; flex-direction: column; overflow: hidden;
+    }
+
+    .top-header { padding: calc(env(safe-area-inset-top, 8px) + 8px) 16px 10px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
+    .ceo-badge { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 800; }
+    .ceo-avatar { width: 34px; height: 34px; border-radius: 10px; background: var(--bg-card); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1); font-size: 20px; }
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+    .chip-badge { background: var(--bg-card); border: 1px solid rgba(243,186,47,0.35); color: var(--gold-light); border-radius: 12px; padding: 6px 11px; font-size: 12px; font-weight: 800; }
+    .chip-btn { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 12px; padding: 6px 10px; font-family: inherit; font-size: 14px; cursor: pointer; }
+
+    .main-sheet {
+      flex: 1; background: var(--bg-panel); border-top-left-radius: 38px; border-top-right-radius: 38px;
+      border-top: 2px solid var(--gold); box-shadow: 0 -16px 42px rgba(243,186,47,0.34);
+      padding: 16px 16px calc(env(safe-area-inset-bottom, 8px) + 14px);
+      display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
+    }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .stat-card { background: var(--bg-card); border-radius: 14px; padding: 8px 6px; text-align: center; border: 1px solid rgba(255,255,255,0.04); }
+    .stat-title { font-size: 10px; font-weight: 700; margin-bottom: 3px; }
+    .t-orange { color: #f79841; } .t-purple { color: #ed1b76; } .t-green { color: #68d886; }
+    .stat-val { font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 4px; direction: ltr; }
+    .stat-val.timer-urgent { color: #ff4d4f; animation: pulseUrgent 0.55s infinite alternate; }
+    @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.08); } }
+
+    .mini-coin { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff1a8, #f3ba2f 60%, #b87d0b); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #7c4d00; font-weight: 900; }
+
+    .balance-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 6px; direction: ltr; }
+    .big-coin-icon { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff4b8, #f3ba2f 62%, #b57709); border: 2px solid #ffe07d; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: #825100; box-shadow: 0 4px 16px rgba(243,186,47,0.38); }
+    #balance-display { font-size: 40px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+
+    .league-box { margin: 4px 0 8px; }
+    .league-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+    .league-name { display: flex; align-items: center; gap: 5px; }
+    .league-level { color: var(--text-muted); direction: ltr; }
+    .progress-track { width: 100%; height: 10px; background: var(--bg-card); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #9cf087, #cf7af2, #6f75f7); border-radius: 999px; transition: width 0.16s ease-out; }
+
+    .tap-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 260px; }
+    .tap-hint-pill { position: absolute; top: 6px; background: rgba(243,186,47,0.16); border: 1px solid rgba(243,186,47,0.5); color: var(--gold-light); font-size: 12px; font-weight: 800; padding: 4px 14px; border-radius: 999px; pointer-events: none; transition: opacity 0.2s; z-index: 15; }
+    .tap-hint-pill.hidden { opacity: 0; }
+    .warn-pill { position: absolute; bottom: 8px; background: rgba(255, 45, 85, 0.9); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 26; }
+    .warn-pill.show { opacity: 1; }
+
+    .levelup-toast { position: absolute; top: 8px; background: linear-gradient(135deg, #f3ba2f, #f97316); color: #1c1000; font-size: 13px; font-weight: 900; padding: 5px 16px; border-radius: 999px; pointer-events: none; opacity: 0; transform: scale(0.75); transition: all 0.25s; z-index: 25; }
+    .levelup-toast.show { opacity: 1; transform: scale(1); }
+
+    .coin-perspective { perspective: 900px; display: flex; align-items: center; justify-content: center; }
+    #hamster-coin {
+      width: min(74vw, 295px); height: min(74vw, 295px); border-radius: 50%;
+      background: radial-gradient(circle at 50% 45%, #3d489e 0%, #24296e 62%, #131645 100%);
+      padding: 10px; position: relative; cursor: pointer; touch-action: none;
+      box-shadow: 0 0 0 4px #c78b18, 0 0 0 11px #f3ba2f, 0 0 0 14px #9e6a08, 0 16px 45px rgba(0,0,0,0.75);
+      transition: transform 0.06s ease-out; display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    #hamster-coin.rich-glow {
+      background: radial-gradient(circle at 50% 45%, #5b3da8 0%, #2d1b69 62%, #170d3b 100%);
+      box-shadow: 0 0 0 4px #ffe07d, 0 0 0 12px #f3ba2f, 0 0 0 16px #b87400, 0 0 70px rgba(243,186,47,0.55);
+    }
+    #hamster-svg { width: 92%; height: 92%; pointer-events: none; }
+
+    .float-num { position: absolute; font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.75), 0 0 10px rgba(243,186,47,0.7); pointer-events: none; z-index: 20; direction: ltr; animation: floatUp 0.7s ease forwards; }
+    @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%,-20%) scale(0.85); } 25% { opacity: 1; transform: translate(-50%,-65%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%,-170%) scale(0.95); } }
+
+    .modal-overlay {
+      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 40;
+    }
+    .modal-overlay.hidden { display: none; }
+    .modal-card {
+      width: 100%; max-width: 370px; background: var(--bg-panel);
+      border: 1.5px solid rgba(243, 186, 47, 0.5); border-radius: 26px;
+      padding: 24px 18px; box-shadow: 0 20px 55px rgba(0,0,0,0.85); text-align: center;
+    }
+    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 8px; color: var(--gold-light); }
+    .modal-sub { font-size: 13px; color: #cbd5e1; line-height: 1.75; margin-bottom: 16px; }
+    .primary-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 16px;
+      background: linear-gradient(135deg, #ed1b76, #9e0b31); color: #fff;
+      font-family: inherit; font-size: 15.5px; font-weight: 900; cursor: pointer;
+    }
+    .primary-btn:disabled { opacity: 0.5; }
+
+    .tut-slide { display: none; }
+    .tut-slide.active { display: block; }
+    .dots { display: flex; justify-content: center; gap: 7px; margin: 14px 0; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); }
+    .dot.active { width: 22px; border-radius: 10px; background: var(--gold); }
+
+    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 18px; }
+    .result-box { background: var(--bg-card); border-radius: 14px; padding: 10px; }
+    .result-lbl { font-size: 11px; color: var(--text-muted); }
+    .result-val { font-size: 20px; font-weight: 900; color: var(--gold-light); margin-top: 3px; direction: ltr; }
+    .evo { display: none; } .evo.on { display: inline; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="top-header">
+      <div class="ceo-badge">
+        <div class="ceo-avatar" id="header-avatar">🐹</div>
+        <span id="header-title">Hamster CEO</span>
+      </div>
+      <div class="header-actions">
+        <div class="chip-badge">👑 فینال یلدا</div>
+        <button class="chip-btn" id="sound-btn">🔊</button>
+      </div>
+    </div>
+
+    <div class="main-sheet">
+      <div>
+        <div class="stats-row">
+          <div class="stat-card">
+            <div class="stat-title t-orange">درآمد هر ضربه</div>
+            <div class="stat-val"><span class="mini-coin">$</span><span>+1</span></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title t-purple">وضعیت فینال</div>
+            <div class="stat-val" style="font-size:12px; color:#ff88aa;">تک‌فرصت</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-title t-green">زمان باقی‌مانده</div>
+            <div class="stat-val" id="timer-display">01:00</div>
+          </div>
+        </div>
+
+        <div class="balance-wrap">
+          <div class="big-coin-icon">$</div>
+          <div id="balance-display">0</div>
+        </div>
+
+        <div class="league-box">
+          <div class="league-header">
+            <div class="league-name">
+              <span id="league-icon">🥉</span>
+              <span id="league-name">Bronze</span>
+            </div>
+            <div class="league-level" id="league-level">Level 1/11</div>
+          </div>
+          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="tap-stage" id="tap-stage">
+        <div class="tap-hint-pill" id="tap-hint">👆 با زدن اولین ضربه، ۶۰ ثانیه شروع می‌شود!</div>
+        <div class="levelup-toast" id="levelup-toast">🎉 ارتقا یافت!</div>
+        <div class="warn-pill" id="multi-warn">⚠️ فقط با یک انگشت ضربه بزنید!</div>
+
+        <div class="coin-perspective">
+          <div id="hamster-coin" role="button" aria-label="Tap Hamster">
+            <svg id="hamster-svg" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <radialGradient id="furGrad" cx="45%" cy="35%" r="60%"><stop offset="0%" stop-color="#eab684"/><stop offset="65%" stop-color="#cc8d54"/><stop offset="100%" stop-color="#9e6231"/></radialGradient>
+                <radialGradient id="goldFurGrad" cx="45%" cy="35%" r="60%"><stop offset="0%" stop-color="#fff099"/><stop offset="65%" stop-color="#f3ba2f"/><stop offset="100%" stop-color="#b45309"/></radialGradient>
+                <radialGradient id="muzzleGrad" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#fff0e0"/><stop offset="100%" stop-color="#ecd0b4"/></radialGradient>
+                <linearGradient id="suitBlack" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2c303a"/><stop offset="100%" stop-color="#111318"/></linearGradient>
+                <linearGradient id="suitPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#2e1065"/></linearGradient>
+                <linearGradient id="suitGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#eab308"/><stop offset="100%" stop-color="#854d0e"/></linearGradient>
+                <linearGradient id="tieGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4d4f"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient>
+              </defs>
+              <g id="evo-cape" class="evo"><path d="M35 162 L14 245 L206 245 L185 162 Z" fill="#991b1b"/><path d="M35 162 Q110 176 185 162 L192 178 Q110 192 28 178 Z" fill="#f8fafc"/></g>
+              <g id="evo-sparkles" class="evo" font-size="18" font-weight="900"><text x="16" y="88" fill="#4ade80">💵</text><text x="180" y="92" fill="#4ade80">💵</text><text x="22" y="152" fill="#fde047">✨</text><text x="182" y="148" fill="#fde047">✨</text></g>
+              <circle cx="56" cy="64" r="24" fill="#b87943"/><circle cx="56" cy="65" r="14" fill="#f3a6b8"/>
+              <circle cx="164" cy="64" r="24" fill="#b87943"/><circle cx="164" cy="65" r="14" fill="#f3a6b8"/>
+              <path id="base-body" d="M48 242 C48 184, 70 164, 110 164 C150 164, 172 184, 172 242 Z" fill="url(#furGrad)"/><ellipse cx="110" cy="212" rx="34" ry="32" fill="#f4dcc4"/>
+              <g id="evo-shirt" class="evo"><path d="M50 242 C50 185, 72 165, 110 165 C148 165, 170 185, 170 242 Z" fill="#f8fafc"/><polygon points="103,172 117,172 114,184 106,184" fill="url(#tieGrad)"/><polygon points="106,184 114,184 118,224 110,234 102,224" fill="url(#tieGrad)"/></g>
+              <g id="evo-suit-black" class="evo"><path d="M44 245 C46 188, 70 167, 88 167 L110 226 L132 167 C150 167, 174 188, 176 245 Z" fill="url(#suitBlack)"/><circle cx="78" cy="196" r="4" fill="#f3ba2f"/></g>
+              <g id="evo-suit-purple" class="evo"><path d="M44 245 C46 188, 70 167, 88 167 L110 226 L132 167 C150 167, 174 188, 176 245 Z" fill="url(#suitPurple)"/><polygon points="78,188 84,196 78,204 72,196" fill="#38bdf8"/></g>
+              <g id="evo-suit-gold" class="evo"><path d="M44 245 C46 188, 70 167, 88 167 L110 226 L132 167 C150 167, 174 188, 176 245 Z" fill="url(#suitGold)"/></g>
+              <g id="evo-chain" class="evo"><path d="M74 172 Q110 218 146 172" stroke="#f3ba2f" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="110" cy="204" r="14" fill="#f3ba2f" stroke="#fef08a" stroke-width="2.5"/><text x="110" y="210" text-anchor="middle" font-size="16" font-weight="900" fill="#7c4d00">$</text></g>
+              <path id="head-shape" d="M40 120 C40 60, 180 60, 180 120 C186 152, 166 176, 110 176 C54 176, 34 152, 40 120 Z" fill="url(#furGrad)"/>
+              <ellipse cx="110" cy="142" rx="52" ry="32" fill="url(#muzzleGrad)"/><ellipse cx="64" cy="134" rx="11" ry="6.5" fill="#f2849e" opacity="0.55"/><ellipse cx="156" cy="134" rx="11" ry="6.5" fill="#f2849e" opacity="0.55"/>
+              <path d="M64 93 Q76 87 88 93" stroke="#6b3e1b" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M132 93 Q144 87 156 93" stroke="#6b3e1b" stroke-width="4" stroke-linecap="round" fill="none"/>
+              <circle cx="77" cy="110" r="12.5" fill="#161822"/><circle cx="73" cy="105" r="4.2" fill="#fff"/><circle cx="143" cy="110" r="12.5" fill="#161822"/><circle cx="139" cy="105" r="4.2" fill="#fff"/>
+              <g id="evo-glasses" class="evo"><circle cx="77" cy="110" r="18" fill="rgba(186,230,253,0.2)" stroke="#f3ba2f" stroke-width="3.5"/><circle cx="143" cy="110" r="18" fill="rgba(186,230,253,0.2)" stroke="#f3ba2f" stroke-width="3.5"/><line x1="95" y1="109" x2="125" y2="109" stroke="#f3ba2f" stroke-width="3.5"/></g>
+              <g id="evo-shades" class="evo"><rect x="54" y="96" width="46" height="26" rx="8" fill="#0f172a" stroke="#f3ba2f" stroke-width="3"/><rect x="120" y="96" width="46" height="26" rx="8" fill="#0f172a" stroke="#f3ba2f" stroke-width="3"/><line x1="100" y1="106" x2="120" y2="106" stroke="#f3ba2f" stroke-width="4"/></g>
+              <path d="M101 124 Q110 120 119 124 Q115 134 110 134 Q105 134 101 124 Z" fill="#f47296"/><path d="M97 140 Q110 150 123 140" stroke="#6b3e1b" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="106" y="144" width="8" height="6" rx="2" fill="#fff"/>
+              <g id="evo-crown" class="evo"><polygon points="74,64 66,30 92,46 110,18 128,46 154,30 146,64" fill="#fde047" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/><rect x="74" y="58" width="72" height="10" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="2"/></g>
+              <ellipse cx="56" cy="218" rx="14" ry="11" fill="#d89d68"/><ellipse cx="164" cy="218" rx="14" ry="11" fill="#d89d68"/>
+              <rect id="evo-watch" class="evo" x="150" y="206" width="12" height="8" rx="3" fill="#fde047" stroke="#b45309" stroke-width="1.5"/>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- مودال لودینگ -->
+    <div class="modal-overlay" id="loading-modal">
+      <div class="modal-card">
+        <div class="modal-title">👑 فینال شب یلدا</div>
+        <div class="modal-sub">در حال بررسی کلید و مجوز ورود به فینال... ⏳</div>
+      </div>
+    </div>
+
+    <!-- مودال اسلایدهای راهنما -->
+    <div class="modal-overlay hidden" id="tut-modal">
+      <div class="modal-card">
+        <div class="tut-slide active">
+          <div style="font-size:3rem; margin-bottom:8px;">🐹🏆</div>
+          <h3 class="modal-title">فینال بزرگ: همستر یلدا</h3>
+          <p class="modal-sub">به فینال خوش آمدید! به <strong>نفرات اول، دوم و سوم</strong> که بیشترین امتیاز را کسب کنند جایزه داده می‌شود.</p>
+        </div>
+        <div class="tut-slide">
+          <div style="font-size:3rem; margin-bottom:8px;">☝️🚫</div>
+          <h3 class="modal-title">قانون مهم ضدتقلب</h3>
+          <p class="modal-sub"><strong>لمس همزمان چند انگشت روی صفحه برای دریافت امتیاز چندبرابر غیرفعال است!</strong><br>لطفاً فقط با یک انگشت روی همستر ضربه بزنید.</p>
+        </div>
+        <div class="tut-slide">
+          <div style="font-size:3rem; margin-bottom:8px;">⏱️</div>
+          <h3 class="modal-title">فقط ۶۰ ثانیه فرصت دارید!</h3>
+          <p class="modal-sub">با اولین ضربه شما زمان ۶۰ ثانیه‌ای شروع می‌شود. پس از پایان زمان، امتیاز شما در جدول امتیازات ثبت می‌گردد.</p>
+        </div>
+        <div class="dots" id="tut-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
+        <button class="primary-btn" id="tut-next-btn" onclick="nextTutSlide()">ادامه ←</button>
+      </div>
+    </div>
+
+    <!-- مودال پایان ۶۰ ثانیه -->
+    <div class="modal-overlay hidden" id="result-modal">
+      <div class="modal-card">
+        <h3 class="modal-title">⏰ زمان ۱ دقیقه به پایان رسید!</h3>
+        <p class="modal-sub" id="save-status-msg">در حال ثبت امتیاز شما در سرور... ⏳</p>
+        <div class="result-grid">
+          <div class="result-box"><div class="result-lbl">امتیاز نهایی شما</div><div class="result-val" id="res-coins">0</div></div>
+          <div class="result-box"><div class="result-lbl">سرعت ضربه</div><div class="result-val" id="res-cps">0/s</div></div>
+        </div>
+        <button class="primary-btn" id="go-board-btn" disabled onclick="Core.go('countdown.html')">مشاهده جدول امتیازات 🏆</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="../js/config.js"></script>
+  <script src="../js/core.js"></script>
+  <script>
+    const GAME_DAY = 4;
+    const DURATION_MS = 60000;
+    const MIN_TAP_GAP_MS = 55; // جلوگیری از تقلب چندانگشتی متناوب و اتوکلیکر
+
+    const LEAGUES = [
+      { name: 'Bronze', icon: '🥉', min: 0 }, { name: 'Silver', icon: '🥈', min: 25 },
+      { name: 'Gold', icon: '🥇', min: 60 }, { name: 'Platinum', icon: '💠', min: 100 },
+      { name: 'Diamond', icon: '💎', min: 150 }, { name: 'Epic', icon: '🔮', min: 210 },
+      { name: 'Legendary', icon: '🔥', min: 275 }, { name: 'Master', icon: '👑', min: 345 },
+      { name: 'Grandmaster', icon: '⚡', min: 420 }, { name: 'Lord', icon: '🦁', min: 500 },
+      { name: 'Creator', icon: '🌌', min: 580 }
+    ];
+
+    let soundEnabled = true, audioCtx = null;
+    function ensureAudio() {
+      if (!soundEnabled) return null;
+      if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return audioCtx;
+    }
+    function playTapSound() {
+      const ac = ensureAudio(); if (!ac) return;
+      const t = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(380 + Math.random()*75, t);
+      osc.frequency.exponentialRampToValueAtTime(550, t + 0.05);
+      g.gain.setValueAtTime(0.085, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.055);
+      osc.connect(g); g.connect(ac.destination); osc.start(t); osc.stop(t + 0.055);
+    }
+    function playLevelUpSound() {
+      const ac = ensureAudio(); if (!ac) return;
+      [523, 659, 784].forEach((f, idx) => setTimeout(() => {
+        const t = ac.currentTime, osc = ac.createOscillator(), g = ac.createGain();
+        osc.type = 'triangle'; osc.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.11, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.14);
+        osc.connect(g); g.connect(ac.destination); osc.start(t); osc.stop(t + 0.14);
+      }, idx * 55));
+    }
+
+    let coins = 0, currentLeagueIdx = 0, roundState = 'locked'; // locked | ready | running | ended
+    let endAtMs = 0, lastTapMs = 0, tiltTimeout = null, toastTimeout = null, warnTimeout = null;
+    const activePointers = new Set();
+
+    const elBalance = document.getElementById('balance-display');
+    const elTimer = document.getElementById('timer-display');
+    const elCoin = document.getElementById('hamster-coin');
+    const elTapStage = document.getElementById('tap-stage');
+    const elTapHint = document.getElementById('tap-hint');
+    const elMultiWarn = document.getElementById('multi-warn');
+    const elLevelToast = document.getElementById('levelup-toast');
+
+    function applyEvolution(idx) {
+      const t = (id, on) => document.getElementById(id).classList.toggle('on', on);
+      t('evo-shirt', idx >= 1); t('evo-suit-black', idx >= 2 && idx <= 4);
+      t('evo-suit-purple', idx >= 5 && idx <= 7); t('evo-suit-gold', idx >= 8);
+      t('evo-glasses', idx === 3); t('evo-shades', idx >= 4); t('evo-chain', idx >= 4);
+      t('evo-watch', idx >= 5); t('evo-sparkles', idx >= 6); t('evo-crown', idx >= 7); t('evo-cape', idx >= 9);
+      document.getElementById('head-shape').setAttribute('fill', idx >= 10 ? 'url(#goldFurGrad)' : 'url(#furGrad)');
+      elCoin.classList.toggle('rich-glow', idx >= 6);
+      document.getElementById('header-avatar').textContent = LEAGUES[idx].icon;
+      document.getElementById('header-title').textContent = idx >= 7 ? 'King Hamster' : idx >= 2 ? 'Hamster CEO' : 'Hamster';
+    }
+
+    function getLeagueIdx() {
+      let idx = 0;
+      for (let i = 0; i < LEAGUES.length; i++) if (coins >= LEAGUES[i].min) idx = i;
+      return idx;
+    }
+
+    function updateUI(secLeft = 60) {
+      elBalance.textContent = coins.toLocaleString('en-US');
+      const lIdx = getLeagueIdx();
+      if (lIdx > currentLeagueIdx) {
+        currentLeagueIdx = lIdx; applyEvolution(lIdx);
+        if (roundState === 'running') {
+          playLevelUpSound();
+          elLevelToast.textContent = `${LEAGUES[lIdx].icon} ارتقا به ${LEAGUES[lIdx].name}!`;
+          elLevelToast.classList.add('show');
+          clearTimeout(toastTimeout);
+          toastTimeout = setTimeout(() => elLevelToast.classList.remove('show'), 1400);
+        }
+      }
+      const curL = LEAGUES[lIdx], nextL = LEAGUES[lIdx + 1];
+      document.getElementById('league-icon').textContent = curL.icon;
+      document.getElementById('league-name').textContent = curL.name;
+      document.getElementById('league-level').textContent = `Level ${lIdx + 1}/${LEAGUES.length}`;
+      elProgressFill = document.getElementById('progress-fill');
+      elProgressFill.style.width = nextL ? Math.min(100, ((coins - curL.min)/(nextL.min - curL.min))*100) + '%' : '100%';
+
+      const s = Math.max(0, Math.ceil(secLeft));
+      elTimer.textContent = `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+      elTimer.classList.toggle('timer-urgent', roundState === 'running' && s <= 5);
+    }
+
+    function showMultiWarn() {
+      elMultiWarn.classList.add('show');
+      clearTimeout(warnTimeout);
+      warnTimeout = setTimeout(() => elMultiWarn.classList.remove('show'), 1000);
+    }
+
+    // ردیابی تمام انگشتان روی صفحه برای مسدودسازی لمس چندانگشتی
+    window.addEventListener('pointerdown', (e) => activePointers.add(e.pointerId));
+    window.addEventListener('pointerup', (e) => activePointers.delete(e.pointerId));
+    window.addEventListener('pointercancel', (e) => activePointers.delete(e.pointerId));
+
+    elCoin.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches.length > 1) {
+        e.preventDefault();
+        showMultiWarn();
+      }
+    }, { passive: false });
+
+    elCoin.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (roundState !== 'ready' && roundState !== 'running') return;
+
+      // قفل ضد چندلمسی و اتوکلیکر
+      if (!e.isPrimary || activePointers.size > 1) {
+        showMultiWarn();
+        return;
+      }
+      const now = performance.now();
+      if (now - lastTapMs < MIN_TAP_GAP_MS) return;
+      lastTapMs = now;
+
+      ensureAudio();
+      if (roundState === 'ready') {
+        roundState = 'running';
+        endAtMs = Date.now() + DURATION_MS;
+        elTapHint.classList.add('hidden');
+      }
+
+      coins += 1;
+      playTapSound();
+
+      const rect = elCoin.getBoundingClientRect();
+      const ry = ((e.clientX - (rect.left + rect.width/2)) / (rect.width/2)) * 14;
+      const rx = -((e.clientY - (rect.top + rect.height/2)) / (rect.height/2)) * 14;
+      elCoin.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(0.96)`;
+      clearTimeout(tiltTimeout);
+      tiltTimeout = setTimeout(() => { elCoin.style.transform = 'rotateX(0deg) rotateY(0deg) scale(1)'; }, 70);
+
+      const stageRect = elTapStage.getBoundingClientRect();
+      const fl = document.createElement('div');
+      fl.className = 'float-num'; fl.textContent = '+1';
+      fl.style.left = (e.clientX - stageRect.left) + 'px';
+      fl.style.top = (e.clientY - stageRect.top) + 'px';
+      elTapStage.appendChild(fl);
+      setTimeout(() => fl.remove(), 700);
+
+      updateUI((endAtMs - Date.now()) / 1000);
+    });
+
+    document.getElementById('sound-btn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('sound-btn').textContent = soundEnabled ? '🔊' : '🔇';
+    });
+
+    /* اسلایدهای راهنما */
+    let tutIdx = 0;
+    window.nextTutSlide = () => {
+      Core.playSound(520);
+      const slides = document.querySelectorAll('.tut-slide'), dots = document.querySelectorAll('#tut-dots .dot');
+      if (tutIdx < slides.length - 1) {
+        slides[tutIdx].classList.remove('active'); dots[tutIdx].classList.remove('active');
+        tutIdx++; slides[tutIdx].classList.add('active'); dots[tutIdx].classList.add('active');
+        if (tutIdx === slides.length - 1) document.getElementById('tut-next-btn').textContent = 'آمادهٔ بازی! ○ △ □';
+      } else {
+        localStorage.setItem(`sy_quiz_locked_${GAME_DAY}`, '1');
+        document.getElementById('tut-modal').classList.add('hidden');
+        roundState = 'ready';
+      }
+    };
+
+    async function endRound() {
+      roundState = 'ended';
+      Core.playSquidChime();
+      document.getElementById('res-coins').textContent = coins.toLocaleString('en-US');
+      document.getElementById('res-cps').textContent = `${(coins / 60).toFixed(1)}/s`;
+      document.getElementById('result-modal').classList.remove('hidden');
+
+      await Core.finishGame(GAME_DAY, true, coins);
+      document.getElementById('save-status-msg').textContent = '✅ امتیاز شما با موفقیت در سرور ثبت شد!';
+      document.getElementById('go-board-btn').disabled = false;
+    }
+
+    function tick() {
+      if (roundState === 'running') {
+        const rem = Math.max(0, (endAtMs - Date.now()) / 1000);
+        updateUI(rem);
+        if (rem <= 0) { endRound(); return; }
+      }
+      requestAnimationFrame(tick);
+    }
+
+    /* بررسی مجوز فینال */
+    (async () => {
+      const stateData = await Core.fetchState();
+      if (!stateData || !stateData.player) { Core.go('index.html'); return; }
+
+      const status = stateData.player[`day${GAME_DAY}_status`];
+      const authSession = sessionStorage.getItem('sy_authorized_day') === String(GAME_DAY);
+      const alreadyLocked = localStorage.getItem(`sy_quiz_locked_${GAME_DAY}`) === '1';
+
+      if (!stateData.player.has_final_key || status !== 'started' || !authSession || alreadyLocked) {
+        Core.go('countdown.html');
+        return;
+      }
+
+      document.getElementById('loading-modal').classList.add('hidden');
+      document.getElementById('tut-modal').classList.remove('hidden');
+      applyEvolution(0);
+      updateUI(60);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
