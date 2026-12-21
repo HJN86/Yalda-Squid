@@ -21,13 +21,11 @@ window.Core = (() => {
         const hasTouch = touchPoints > 0 || ('ontouchstart' in window);
         const coarse = window.matchMedia ? window.matchMedia('(pointer: coarse)').matches : hasTouch;
 
-        // مسدود کردن قطعی ویندوز و مک واقعی (حتی لپ‌تاپ‌های لمسی ویندوزی)
         if (/Windows NT|Win32|Win64/i.test(ua)) return false;
         if (/Macintosh|Mac OS X/i.test(ua) && touchPoints <= 1) return false;
         if (/X11|CrOS/i.test(ua) && !/Android/i.test(ua)) return false;
         if (/Linux/i.test(ua) && !/Android/i.test(ua)) return false;
 
-        // تایید سیستم‌عامل موبایل یا آیفون/آیپد در حالت دسکتاپ سافاری + پشتیبانی از تاچ
         const mobileUA = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(ua)
             || (/Macintosh/i.test(ua) && touchPoints > 1)
             || (navigator.userAgentData && navigator.userAgentData.mobile === true);
@@ -119,7 +117,7 @@ window.Core = (() => {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAmbientBg);
     else initAmbientBg();
 
-    /* ================= اثرانگشت مرورگر (تقویت‌شده) و مشخصات دستگاه ================= */
+    /* ================= اثرانگشت قوی‌تر (Canvas + WebGL) و مشخصات مرورگر ================= */
     function getBrowserSummary() {
         const ua = navigator.userAgent;
         let os = 'نامشخص';
@@ -142,7 +140,6 @@ window.Core = (() => {
         let cached = localStorage.getItem(LS_FP_CACHE);
         if (cached) return cached;
 
-        // ۱. امضای دقیق Canvas (گرادینت، سایه، قوس و متن برای تفکیک بیشتر)
         let canvasSig = '';
         try {
             const c = document.createElement('canvas');
@@ -167,7 +164,6 @@ window.Core = (() => {
             canvasSig = c.toDataURL();
         } catch(e) {}
 
-        // ۲. مشخصات پردازنده گرافیکی (WebGL) برای تشخیص مدل دقیق چیپست گوشی‌ها
         let webglSig = '';
         try {
             const glCanvas = document.createElement('canvas');
@@ -229,7 +225,7 @@ window.Core = (() => {
             p_username: username, p_fingerprint: fp, p_browser_info: getBrowserSummary()
         });
         if (error) return { ok: false, error: 'خطا در ارتباط با سرور' };
-        if (data && data.player) localStorage.setItem(LS_PLAYER_ID, data.player.id);
+        if (data.player) localStorage.setItem(LS_PLAYER_ID, data.player.id);
         return data;
     }
 
@@ -246,12 +242,23 @@ window.Core = (() => {
         return data;
     }
 
-    async function finishGame(day, won) {
+    async function finishGame(day, won, score = 0) {
         if (isBlockedDesktop) return null;
         const fp = await getFingerprint();
         const pid = localStorage.getItem(LS_PLAYER_ID);
         sessionStorage.removeItem('sy_authorized_day');
-        const { data } = await sb.rpc('finish_game', { p_player_id: pid, p_fingerprint: fp, p_day: day, p_won: won });
+        const { data } = await sb.rpc('finish_game', {
+            p_player_id: pid, p_fingerprint: fp, p_day: day, p_won: won, p_score: score
+        });
+        return data;
+    }
+
+    async function getFinaleBoard() {
+        if (!checkConfigReady()) return null;
+        const fp = await getFingerprint();
+        const pid = localStorage.getItem(LS_PLAYER_ID) || null;
+        const { data, error } = await sb.rpc('get_finale_board', { p_player_id: pid, p_fingerprint: fp });
+        if (error) { console.error(error); return null; }
         return data;
     }
 
@@ -263,6 +270,7 @@ window.Core = (() => {
 
     /* ================= ناوبری، شمارش معکوس و رابط کاربری ================= */
     function shouldShowCountdownOnly(state) {
+        if (state.results_ready) return true;
         const p = state.player;
         if (!p) return false;
         const d = state.active_day;
@@ -363,7 +371,7 @@ window.Core = (() => {
     }
 
     return {
-        toFa, go, fetchState, registerPlayer, burnChance, finishGame,
+        toFa, go, fetchState, registerPlayer, burnChance, finishGame, getFinaleBoard,
         setVisibility, shouldShowCountdownOnly, getCountdownTarget,
         startServerCountdown, renderWinners, initChannelBubble, playSound, playSquidChime
     };
