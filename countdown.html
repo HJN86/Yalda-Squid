@@ -3,22 +3,134 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>شمارش معکوس | SQUID YALDA</title>
+    <title>امتیازات زنده و شمارش معکوس | SQUID YALDA</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
     <link rel="stylesheet" href="css/theme.css">
+    <style>
+        .live-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 12px; gap: 8px;
+        }
+        .live-badge {
+            display: inline-flex; align-items: center; gap: 6px;
+            background: rgba(255, 30, 66, 0.18); border: 1px solid #ff1e42;
+            color: #ff7a92; padding: 4px 11px; border-radius: 20px;
+            font-size: 0.78rem; font-weight: 800;
+        }
+        .live-dot {
+            width: 8px; height: 8px; border-radius: 50%; background: #ff1e42;
+            box-shadow: 0 0 8px #ff1e42; animation: blinkLive 1s infinite;
+        }
+        @keyframes blinkLive { 0%,100%{opacity:1} 50%{opacity:0.25} }
+
+        .refresh-btn {
+            background: rgba(0, 168, 150, 0.2); border: 1px solid var(--teal);
+            color: #9bf7ec; padding: 5px 11px; border-radius: 10px;
+            font-family: inherit; font-size: 0.78rem; font-weight: bold; cursor: pointer;
+        }
+        .refresh-btn:active { transform: scale(0.95); }
+
+        /* تایمر جمع‌وجور بالای جدول زنده */
+        .mini-cd .countdown-grid { margin: 10px 0 14px; gap: 7px; }
+        .mini-cd .cd-box { min-width: 52px; padding: 6px 5px; }
+        .mini-cd .cd-box strong { font-size: 1.15rem; }
+
+        .pending-info {
+            background: rgba(245, 185, 66, 0.1); border: 1px dashed rgba(245, 185, 66, 0.4);
+            color: #ffe8a3; font-size: 0.8rem; padding: 8px 12px;
+            border-radius: 12px; margin-bottom: 14px;
+        }
+
+        /* جدول امتیازات زنده */
+        .board-list {
+            display: flex; flex-direction: column; gap: 8px;
+            max-height: 360px; overflow-y: auto; padding-left: 2px;
+        }
+        .board-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px; padding: 10px 12px;
+            transition: transform 0.2s;
+        }
+        .board-row.rank-1 {
+            background: linear-gradient(90deg, rgba(245, 185, 66, 0.18), rgba(237, 27, 118, 0.08));
+            border-color: rgba(245, 185, 66, 0.65);
+        }
+        .board-row.rank-2 {
+            background: rgba(203, 213, 225, 0.12);
+            border-color: rgba(203, 213, 225, 0.45);
+        }
+        .board-row.rank-3 {
+            background: rgba(217, 119, 6, 0.14);
+            border-color: rgba(217, 119, 6, 0.45);
+        }
+        .board-row.is-me {
+            box-shadow: 0 0 14px rgba(0, 245, 155, 0.25);
+            border-color: #00f59b;
+        }
+
+        .row-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .rank-badge {
+            width: 30px; height: 30px; border-radius: 10px;
+            background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 0.9rem; flex-shrink: 0;
+        }
+        .p-name-txt {
+            font-weight: bold; font-size: 0.92rem; color: #fff;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px;
+        }
+        .me-tag {
+            background: #00a896; color: #fff; font-size: 0.68rem;
+            padding: 1px 6px; border-radius: 8px; margin-right: 4px;
+        }
+        .p-num-sub { font-size: 0.72rem; color: var(--muted); }
+        .score-pill {
+            background: rgba(245, 185, 66, 0.15); border: 1px solid rgba(245, 185, 66, 0.4);
+            color: var(--gold); padding: 5px 11px; border-radius: 12px;
+            font-weight: 900; font-size: 0.92rem; direction: ltr; flex-shrink: 0;
+        }
+    </style>
 </head>
 <body>
     <div class="container">
-        <div class="glass-card" style="text-align:center;">
-            <div id="status-icon" style="font-size:3.2rem; margin-bottom:8px;">⏳</div>
-            <h2 id="cd-title" style="color:var(--gold); margin-bottom:8px;">تا باز شدن درِ بعدی...</h2>
-            <p id="cd-desc" style="font-size:0.88rem; color:var(--muted); line-height:1.7;">در حال دریافت ساعت سرور ایران...</p>
+        <div class="glass-card" id="main-card" style="text-align:center;">
+            <div id="loading-box" style="padding:40px 0; color:var(--muted);">در حال دریافت اطلاعات از سرور... ⏳</div>
 
-            <div class="countdown-grid" id="cd-timer"></div>
+            <!-- ۱. حالت شمارش معکوس (قبل از شروع فینال) -->
+            <div id="countdown-view" style="display:none;">
+                <div id="status-icon" style="font-size:3.2rem; margin-bottom:8px;">⏳</div>
+                <h2 id="cd-title" style="color:var(--gold); margin-bottom:8px;">تا باز شدن درِ بعدی...</h2>
+                <p id="cd-desc" style="font-size:0.88rem; color:var(--muted); line-height:1.7;"></p>
+                <div class="countdown-grid" id="cd-timer"></div>
 
-            <div class="winners-box" style="text-align:right;">
-                <div class="winners-title">🔑 کسانی که تا کنون کلید فینال را گرفته‌اند:</div>
-                <div class="winners-list" id="winners-list"></div>
+                <div class="winners-box" style="text-align:right;">
+                    <div class="winners-title">🔑 کسانی که تا کنون کلید فینال را گرفته‌اند:</div>
+                    <div class="winners-list" id="winners-list"></div>
+                </div>
+            </div>
+
+            <!-- ۲. حالت امتیازات زنده فینال (۸ تا ۱۲ شب یلدا) -->
+            <div id="live-board-view" style="display:none; text-align:right;">
+                <div class="live-header">
+                    <div class="live-badge"><span class="live-dot"></span> <span id="board-status-label">امتیازات زنده فینال</span></div>
+                    <button class="refresh-btn" id="refresh-board-btn" onclick="refreshLiveBoard(true)">🔄 بروزرسانی</button>
+                </div>
+
+                <h2 style="color:var(--gold); font-size:1.2rem; text-align:center; margin-bottom:4px;" id="board-heading">
+                    جدول امتیازات تا این لحظه
+                </h2>
+
+                <div class="mini-cd" id="mini-cd-wrap">
+                    <div style="font-size:0.76rem; color:var(--muted); text-align:center;">زمان باقی‌مانده تا پایان فینال (ساعت ۲۴:۰۰):</div>
+                    <div class="countdown-grid" id="finale-end-cd"></div>
+                </div>
+
+                <div class="pending-info" id="pending-info" style="text-align:center;">
+                    در حال بررسی فینالیست‌ها...
+                </div>
+
+                <div class="board-list" id="board-list"></div>
             </div>
         </div>
     </div>
@@ -27,33 +139,149 @@
     <script src="js/config.js"></script>
     <script src="js/core.js"></script>
     <script>
+        let currentState = null;
+        let autoPollTimer = null;
+        let cdStarted = false;
+
+        function esc(str) {
+            return String(str ?? '').replace(/[&<>"']/g, m => ({
+                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+            })[m]);
+        }
+
+        function renderBoardRows(boardData) {
+            const listEl = document.getElementById('board-list');
+            const pendingEl = document.getElementById('pending-info');
+            const me = currentState && currentState.player;
+
+            if (boardData.results_ready) {
+                document.getElementById('board-status-label').textContent = 'پایان فینال';
+                document.getElementById('board-heading').textContent = '🏆 جدول نتایج نهایی شب یلدا';
+                document.getElementById('mini-cd-wrap').style.display = 'none';
+                pendingEl.innerHTML = 'فینال به پایان رسید! (صفحه کامل دریافت جایزه در مرحله بعد اضافه می‌شود)';
+            } else {
+                const pCount = boardData.pending_count || 0;
+                pendingEl.innerHTML = pCount > 0
+                    ? `⏳ هنوز <strong>${Core.toFa(pCount)} فینالیست</strong> بازی خود را انجام نداده‌اند. لیست هر ۱۰ ثانیه خودکار آپدیت می‌شود.`
+                    : 'همه فینالیست‌ها بازی کردند!';
+            }
+
+            const rows = boardData.board || [];
+            if (rows.length === 0) {
+                listEl.innerHTML = `
+                    <div style="text-align:center; padding:28px 14px; color:var(--muted); font-size:0.88rem; background:rgba(0,0,0,0.3); border-radius:14px;">
+                        هنوز هیچ فینالیستی بازی ۶۰ ثانیه‌ای خود را تمام نکرده است.<br>به محض ثبت اولین امتیاز، اینجا نمایش داده می‌شود! 🐹
+                    </div>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = rows.map(item => {
+                const isMe = me && me.username === item.username && me.player_number === item.player_number;
+                const played = item.played;
+                const r = item.rank;
+
+                let rankIcon = played ? `#${Core.toFa(r)}` : '—';
+                let rankCls = '';
+                if (played && r === 1) { rankIcon = '🥇'; rankCls = 'rank-1'; }
+                else if (played && r === 2) { rankIcon = '🥈'; rankCls = 'rank-2'; }
+                else if (played && r === 3) { rankIcon = '🥉'; rankCls = 'rank-3'; }
+
+                const rightScore = played
+                    ? `<div class="score-pill">🪙 ${Core.toFa(item.final_score)}</div>`
+                    : `<div style="font-size:0.78rem; color:#ff6b8b; font-weight:bold;">شرکت نکرده</div>`;
+
+                return `
+                    <div class="board-row ${rankCls} ${isMe ? 'is-me' : ''}">
+                        <div class="row-right">
+                            <div class="rank-badge">${rankIcon}</div>
+                            <div>
+                                <div class="p-name-txt">
+                                    ${isMe ? '<span class="me-tag">شما</span>' : ''}${esc(item.username)}
+                                </div>
+                                <div class="p-num-sub">بازیکن #${Core.toFa(String(item.player_number).padStart(3, '0'))}</div>
+                            </div>
+                        </div>
+                        ${rightScore}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.refreshLiveBoard = async (manual = false) => {
+            const btn = document.getElementById('refresh-board-btn');
+            if (manual) {
+                Core.playSound(560);
+                btn.disabled = true; btn.textContent = '...';
+            }
+            const bData = await Core.getFinaleBoard();
+            if (manual) {
+                btn.disabled = false; btn.textContent = '🔄 بروزرسانی';
+            }
+            if (!bData) return;
+
+            renderBoardRows(bData);
+
+            if (!cdStarted && !bData.results_ready) {
+                cdStarted = true;
+                Core.startServerCountdown(
+                    document.getElementById('finale-end-cd'),
+                    bData.server_now,
+                    bData.day4_end,
+                    () => location.reload()
+                );
+            }
+
+            if (bData.results_ready && autoPollTimer) {
+                clearInterval(autoPollTimer);
+                autoPollTimer = null;
+            }
+        };
+
         (async () => {
             Core.initChannelBubble();
             const state = await Core.fetchState();
-            if (!state || !state.player) { Core.go('index.html'); return; }
-            if (!Core.shouldShowCountdownOnly(state)) { Core.go('doors.html'); return; }
+            if (!state) return;
+            currentState = state;
 
+            // اگر بازیکن هنوز ثبت‌نام نکرده و هنوز فینال هم شروع نشده، برگردد صفحه ثبت‌نام
+            if (!state.player && !state.scoreboard_live && !state.results_ready) {
+                Core.go('index.html');
+                return;
+            }
+            // اگر بازیکن ثبت‌نام کرده و در حال حاضر مجوز بازی دارد، برود اتاق درها
+            if (state.player && !Core.shouldShowCountdownOnly(state)) {
+                Core.go('doors.html');
+                return;
+            }
+
+            document.getElementById('loading-box').style.display = 'none';
+
+            // حالت امتیازات زنده (یا نتایج)
+            if (state.scoreboard_live || state.results_ready) {
+                document.getElementById('live-board-view').style.display = 'block';
+                await refreshLiveBoard(false);
+                if (!state.results_ready) {
+                    autoPollTimer = setInterval(() => refreshLiveBoard(false), 10000);
+                }
+                return;
+            }
+
+            // حالت شمارش معکوس قبل از ساعت ۸ شب یلدا
+            document.getElementById('countdown-view').style.display = 'block';
             const p = state.player;
             const titleEl = document.getElementById('cd-title');
             const descEl = document.getElementById('cd-desc');
             const iconEl = document.getElementById('status-icon');
 
-            if (p.won_final) {
-                iconEl.textContent = '👑';
-                titleEl.textContent = 'شما قهرمان شب یلدا شدید!';
-                descEl.textContent = `تبریک ${p.username}! فینال را با موفقیت پشت سر گذاشتید.`;
-            } else if (p.has_final_key) {
+            if (p && p.has_final_key) {
                 iconEl.textContent = '🔑';
                 titleEl.textContent = 'کلید فینال در دستان شماست!';
                 descEl.textContent = `${p.username} عزیز، درِ فینال شب یلدا رأس ساعت ۲۰:۰۰ باز می‌شود:`;
-            } else if (state.active_day === 4) {
-                iconEl.textContent = '🔒';
-                titleEl.textContent = 'ورود به فینال بسته است';
-                descEl.textContent = 'متأسفانه کلید فینال را به دست نیاوردید. اسامی راه‌یافتگان به فینال:';
             } else {
                 iconEl.textContent = '⏳';
                 titleEl.textContent = 'شمارش معکوس تا چالش بعدی';
-                descEl.textContent = `شانس امروز مصرف شده یا هنوز در باز نشده است. زمان باقی‌مانده تا باز شدن درِ بعدی:`;
+                descEl.textContent = 'شانس امروز مصرف شده یا هنوز در باز نشده است. زمان باقی‌مانده تا باز شدن درِ بعدی:';
             }
 
             const target = Core.getCountdownTarget(state);
