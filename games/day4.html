@@ -66,6 +66,8 @@
     .tap-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 260px; }
     .tap-hint-pill { position: absolute; top: 6px; background: rgba(243,186,47,0.16); border: 1px solid rgba(243,186,47,0.5); color: var(--gold-light); font-size: 12px; font-weight: 800; padding: 4px 14px; border-radius: 999px; pointer-events: none; transition: opacity 0.2s; z-index: 15; }
     .tap-hint-pill.hidden { opacity: 0; }
+    .warn-pill { position: absolute; bottom: 8px; background: rgba(255, 45, 85, 0.9); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 26; }
+    .warn-pill.show { opacity: 1; }
 
     .levelup-toast { position: absolute; top: 8px; background: linear-gradient(135deg, #f3ba2f, #f97316); color: #1c1000; font-size: 13px; font-weight: 900; padding: 5px 16px; border-radius: 999px; pointer-events: none; opacity: 0; transform: scale(0.75); transition: all 0.25s; z-index: 25; }
     .levelup-toast.show { opacity: 1; transform: scale(1); }
@@ -94,12 +96,12 @@
     }
     .modal-overlay.hidden { display: none; }
     .modal-card {
-      width: 100%; max-width: 375px; background: var(--bg-panel);
+      width: 100%; max-width: 370px; background: var(--bg-panel);
       border: 1.5px solid rgba(243, 186, 47, 0.5); border-radius: 26px;
       padding: 24px 18px; box-shadow: 0 20px 55px rgba(0,0,0,0.85); text-align: center;
     }
-    .modal-title { font-size: 19px; font-weight: 900; margin-bottom: 8px; color: var(--gold-light); }
-    .modal-sub { font-size: 13px; color: #cbd5e1; line-height: 1.8; margin-bottom: 16px; }
+    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 8px; color: var(--gold-light); }
+    .modal-sub { font-size: 13px; color: #cbd5e1; line-height: 1.75; margin-bottom: 16px; }
     .primary-btn {
       width: 100%; padding: 14px; border: none; border-radius: 16px;
       background: linear-gradient(135deg, #ed1b76, #9e0b31); color: #fff;
@@ -170,6 +172,7 @@
       <div class="tap-stage" id="tap-stage">
         <div class="tap-hint-pill" id="tap-hint">👆 با زدن اولین ضربه، ۶۰ ثانیه شروع می‌شود!</div>
         <div class="levelup-toast" id="levelup-toast">🎉 ارتقا یافت!</div>
+        <div class="warn-pill" id="multi-warn">⚠️ فقط با یک انگشت ضربه بزنید!</div>
 
         <div class="coin-perspective">
           <div id="hamster-coin" role="button" aria-label="Tap Hamster">
@@ -220,33 +223,21 @@
     <!-- مودال اسلایدهای راهنما -->
     <div class="modal-overlay hidden" id="tut-modal">
       <div class="modal-card">
-        <!-- اسلاید ۱: توضیح کامل بازی تلگرامی همستر کامبت -->
         <div class="tut-slide active">
-          <div style="font-size:3rem; margin-bottom:8px;">🐹🪙</div>
-          <h3 class="modal-title">آشنایی با بازی همستر کامبت</h3>
-          <p class="modal-sub">
-            در این بازی معروف، شما باید با <strong>ضربه زدن سریع و مداوم</strong> روی سکهٔ همستر، بیشترین سکه را جمع کنید! با بالا رفتن سکه‌ها، لیگ و ظاهر همستر شما هم از سطح Bronze تا سطوح بالاتر ارتقا پیدا می‌کند.
-          </p>
+          <div style="font-size:3rem; margin-bottom:8px;">🐹🏆</div>
+          <h3 class="modal-title">فینال بزرگ: همستر یلدا</h3>
+          <p class="modal-sub">به فینال خوش آمدید! به <strong>نفرات اول، دوم و سوم</strong> که بیشترین امتیاز را کسب کنند جایزه داده می‌شود.</p>
         </div>
-
-        <!-- اسلاید ۲: قانون مهم غیرفعال بودن چندلمسی -->
         <div class="tut-slide">
           <div style="font-size:3rem; margin-bottom:8px;">☝️🚫</div>
-          <h3 class="modal-title">قانون مهم ضربه زدن</h3>
-          <p class="modal-sub">
-            توجه داشته باشید که <strong>لمس همزمان چند انگشت روی صفحه برای دریافت امتیاز چندبرابر غیرفعال است!</strong><br>در طول بازی فقط با یک انگشت روی سکه ضربه بزنید.
-          </p>
+          <h3 class="modal-title">قانون مهم ضدتقلب</h3>
+          <p class="modal-sub"><strong>لمس همزمان چند انگشت روی صفحه برای دریافت امتیاز چندبرابر غیرفعال است!</strong><br>لطفاً فقط با یک انگشت روی همستر ضربه بزنید.</p>
         </div>
-
-        <!-- اسلاید ۳: زمان ۶۰ ثانیه و رتبه‌بندی جوایز -->
         <div class="tut-slide">
-          <div style="font-size:3rem; margin-bottom:8px;">⏱️🏆</div>
-          <h3 class="modal-title">۶۰ ثانیه زمان و اهدای جوایز</h3>
-          <p class="modal-sub">
-            با اولین ضربه شما تایمر <strong>۶۰ ثانیه‌ای</strong> شروع می‌شود. پس از اتمام وقت، امتیازتان در جدول ثبت می‌شود و به <strong>نفرات اول، دوم و سوم</strong> جایزه داده می‌شود!
-          </p>
+          <div style="font-size:3rem; margin-bottom:8px;">⏱️</div>
+          <h3 class="modal-title">فقط ۶۰ ثانیه فرصت دارید!</h3>
+          <p class="modal-sub">با اولین ضربه شما زمان ۶۰ ثانیه‌ای شروع می‌شود. پس از پایان زمان، امتیاز شما در جدول امتیازات ثبت می‌گردد.</p>
         </div>
-
         <div class="dots" id="tut-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
         <button class="primary-btn" id="tut-next-btn" onclick="nextTutSlide()">ادامه ←</button>
       </div>
@@ -272,8 +263,8 @@
   <script>
     const GAME_DAY = 4;
     const DURATION_MS = 60000;
-    const MIN_TAP_GAP_MS = 55;
+    const MIN_TAP_GAP_MS = 55; // جلوگیری از تقلب چندانگشتی متناوب و اتوکلیکر
 
     const LEAGUES = [
       { name: 'Bronze', icon: '🥉', min: 0 }, { name: 'Silver', icon: '🥈', min: 25 },
-      { name: 'Gold', icon: '🥇', min: 60 }, { name
+      { name: 'Gold', icon: '🥇', min: 60 }, { name: 'Platinum', icon: '💠', min: 10
