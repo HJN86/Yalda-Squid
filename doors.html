@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>اتاق درها | SQUID YALDA</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
-    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/theme.css?v=5">
     <style>
         .player-badge {
             display: flex; justify-content: space-between; align-items: center;
@@ -17,14 +17,13 @@
         .door-card {
             background: linear-gradient(180deg, #240a16 0%, #10040a 100%);
             border: 2px solid rgba(255,255,255,0.1);
-            border-radius: 60px 60px 12px 12px; /* فرم طاق درِ سنتی + مدرن */
+            border-radius: 60px 60px 12px 12px;
             padding: 22px 10px 16px; text-align: center; position: relative; transition: 0.28s;
         }
         .door-symbol {
             width: 52px; height: 52px; margin: 0 auto 10px; border-radius: 50%;
             background: rgba(0,0,0,0.45); border: 1.5px solid rgba(255,255,255,0.15);
-            display: flex; align-items: center; justify-content: center;
-            font-size: 1.4rem; color: var(--muted);
+            display: flex; align-items: center; justify-content: center; font-size: 1.4rem; color: var(--muted);
         }
         .door-card.open {
             border-color: var(--pink); cursor: pointer;
@@ -32,11 +31,7 @@
             box-shadow: 0 0 28px var(--pink-glow), inset 0 0 20px rgba(237,27,118,0.2);
             animation: doorPulse 2s ease-in-out infinite;
         }
-        .door-card.open .door-symbol {
-            border-color: var(--gold); color: #fff;
-            background: linear-gradient(135deg, var(--pink), var(--crimson));
-            box-shadow: 0 0 16px var(--pink-glow);
-        }
+        .door-card.open .door-symbol { border-color: var(--gold); color: #fff; background: linear-gradient(135deg, var(--pink), var(--crimson)); }
         .door-card.won { border-color: #00f59b; opacity: 0.9; }
         .door-card.won .door-symbol { color: #00f59b; border-color: #00f59b; }
         .door-card.locked { opacity: 0.55; }
@@ -44,13 +39,8 @@
         .door-status { font-size: 0.76rem; color: var(--muted); }
         .door-card.open .door-status { color: #8ffcf0; font-weight: bold; }
         @keyframes doorPulse { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-4px)} }
-
-        .modal-bg {
-            display: none; position: fixed; inset: 0; z-index: 50;
-            background: rgba(0,0,0,0.84); backdrop-filter: blur(8px);
-            align-items: center; justify-content: center; padding: 20px;
-        }
-        .modal-bg.show { display: flex; animation: fadeInFill 0.25s ease; }
+        .modal-bg { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,0.84); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 20px; }
+        .modal-bg.show { display: flex; }
     </style>
 </head>
 <body>
@@ -70,7 +60,7 @@
             <div style="font-size:3rem; margin-bottom:8px;">🚪✨</div>
             <h3 style="color:var(--gold); margin-bottom:10px;">شروع کنیم؟</h3>
             <p style="font-size:0.86rem; color:#e6d3da; line-height:1.75; margin-bottom:18px;">
-                با زدن تأیید، <strong>شانس امروز شما</strong> مصرف می‌شود. اگر صفحه را ببندید، تا باز شدن درِ بعدی امکان بازی مجدد ندارید!
+                با زدن تأیید، <strong>شانس امروز شما</strong> مصرف می‌شود. اگر صفحه را ببندید، امکان بازگشت وجود ندارد!
             </p>
             <button class="btn-pink" id="confirm-btn" onclick="confirmEnter()">بله، شروع کنیم! ○ △ □</button>
             <button class="btn-outline" style="margin-top:10px;" onclick="closeConfirm()">انصراف</button>
@@ -78,17 +68,13 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
-    <script src="js/core.js"></script>
+    <script src="js/config.js?v=5"></script>
+    <script src="js/core.js?v=5"></script>
     <script>
         let selectedDayObj = null;
         const doorEmblems = ['○', '△', '□', '👑'];
 
-        function openConfirm(dayObj) {
-            Core.playSound(600);
-            selectedDayObj = dayObj;
-            document.getElementById('confirm-modal').classList.add('show');
-        }
+        function openConfirm(dayObj) { Core.playSound(600); selectedDayObj = dayObj; document.getElementById('confirm-modal').classList.add('show'); }
         window.closeConfirm = () => document.getElementById('confirm-modal').classList.remove('show');
 
         window.confirmEnter = async () => {
@@ -96,13 +82,8 @@
             const btn = document.getElementById('confirm-btn');
             btn.disabled = true; btn.textContent = 'در حال باز کردن در...';
             const res = await Core.burnChance(selectedDayObj.day);
-            if (res.ok) {
-                Core.playSquidChime();
-                setTimeout(() => Core.go(selectedDayObj.file), 350);
-            } else {
-                alert(res.error);
-                Core.go('countdown.html');
-            }
+            if (res.ok) { Core.playSquidChime(); setTimeout(() => Core.go(selectedDayObj.file), 350); }
+            else { alert(res.error); Core.go('countdown.html'); }
         };
 
         (async () => {
@@ -127,14 +108,10 @@
                 else if (d.day < state.active_day) statusTxt = 'زمان گذشت ⏳';
                 else if (d.day === 4 && !p.has_final_key) statusTxt = 'نیاز به کلید 🔑';
 
+                const timeLabel = d.day === 4 ? 'فینال امروز (۱۴ تا ۲۴)' : d.timeText;
                 const card = document.createElement('div');
                 card.className = `door-card ${cls}`;
-                card.innerHTML = `
-                    <div class="door-symbol">${doorEmblems[idx]}</div>
-                    <div class="door-title">${d.day === 4 ? 'فینال شب یلدا' : 'درِ روز ' + Core.toFa(d.day)}</div>
-                    <div class="door-status">${statusTxt}</div>
-                    <div style="font-size:0.7rem;color:#998;margin-top:5px;">${d.timeText}</div>
-                `;
+                card.innerHTML = `<div class="door-symbol">${doorEmblems[idx]}</div><div class="door-title">${d.day === 4 ? 'فینال شب یلدا' : 'درِ روز ' + Core.toFa(d.day)}</div><div class="door-status">${statusTxt}</div><div style="font-size:0.7rem;color:#998;margin-top:5px;">${timeLabel}</div>`;
                 if (canOpen) card.onclick = () => openConfirm(d);
                 grid.appendChild(card);
             });
