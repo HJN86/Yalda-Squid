@@ -14,7 +14,6 @@ window.Core = (() => {
         return String(val).replace(/\d/g, d => pDigits[d]);
     }
 
-    /* ================= تشخیص هوشمند موبایل و مسدودسازی کامپیوتر/لپ‌تاپ ================= */
     function isMobileDevice() {
         const ua = navigator.userAgent || '';
         const touchPoints = navigator.maxTouchPoints || 0;
@@ -70,7 +69,6 @@ window.Core = (() => {
         document.body.appendChild(gate);
     }
 
-    /* ================= پس‌زمینه برف و اخگرهای نئونی ================= */
     function initAmbientBg() {
         if (isBlockedDesktop) {
             showDesktopBlockOverlay();
@@ -117,7 +115,6 @@ window.Core = (() => {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initAmbientBg);
     else initAmbientBg();
 
-    /* ================= اثرانگشت قوی‌تر (Canvas + WebGL) و مشخصات مرورگر ================= */
     function getBrowserSummary() {
         const ua = navigator.userAgent;
         let os = 'نامشخص';
@@ -147,20 +144,13 @@ window.Core = (() => {
             const ctx = c.getContext('2d');
             ctx.textBaseline = 'alphabetic';
             const grad = ctx.createLinearGradient(0, 0, 240, 0);
-            grad.addColorStop(0, '#ed1b76');
-            grad.addColorStop(1, '#00a896');
-            ctx.fillStyle = grad;
-            ctx.fillRect(10, 8, 120, 18);
-            ctx.shadowBlur = 4;
-            ctx.shadowColor = '#f5b942';
-            ctx.font = '15px Arial, sans-serif';
-            ctx.fillStyle = '#ffffff';
+            grad.addColorStop(0, '#ed1b76'); grad.addColorStop(1, '#00a896');
+            ctx.fillStyle = grad; ctx.fillRect(10, 8, 120, 18);
+            ctx.shadowBlur = 4; ctx.shadowColor = '#f5b942';
+            ctx.font = '15px Arial, sans-serif'; ctx.fillStyle = '#ffffff';
             ctx.fillText('SquidYalda1405🍉○△□', 12, 34);
-            ctx.beginPath();
-            ctx.arc(205, 30, 16, 0, Math.PI * 1.6);
-            ctx.strokeStyle = '#f5b942';
-            ctx.lineWidth = 3;
-            ctx.stroke();
+            ctx.beginPath(); ctx.arc(205, 30, 16, 0, Math.PI * 1.6);
+            ctx.strokeStyle = '#f5b942'; ctx.lineWidth = 3; ctx.stroke();
             canvasSig = c.toDataURL();
         } catch(e) {}
 
@@ -180,12 +170,8 @@ window.Core = (() => {
             navigator.userAgent || '',
             (navigator.languages && navigator.languages.length ? navigator.languages.join(',') : navigator.language) || '',
             `${screen.width}x${screen.height}x${screen.colorDepth}x${window.devicePixelRatio || 1}`,
-            navigator.hardwareConcurrency || 0,
-            navigator.deviceMemory || 0,
-            navigator.maxTouchPoints || 0,
-            Intl.DateTimeFormat().resolvedOptions().timeZone || '',
-            webglSig,
-            canvasSig
+            navigator.hardwareConcurrency || 0, navigator.deviceMemory || 0, navigator.maxTouchPoints || 0,
+            Intl.DateTimeFormat().resolvedOptions().timeZone || '', webglSig, canvasSig
         ].join('|');
 
         let hash = '';
@@ -207,7 +193,6 @@ window.Core = (() => {
         return true;
     }
 
-    /* ================= ارتباط با Supabase ================= */
     async function fetchState() {
         if (!checkConfigReady()) return null;
         const fp = await getFingerprint();
@@ -242,23 +227,38 @@ window.Core = (() => {
         return data;
     }
 
+    async function saveFinalScore(score) {
+        if (isBlockedDesktop || !sb) return;
+        const fp = await getFingerprint();
+        const pid = localStorage.getItem(LS_PLAYER_ID);
+        if (!pid) return;
+        await sb.rpc('save_final_score', { p_player_id: pid, p_fingerprint: fp, p_score: score });
+    }
+
     async function finishGame(day, won, score = 0) {
-        if (isBlockedDesktop) return null;
+        if (isBlockedDesktop) return { ok: false, error: 'فقط با موبایل مجاز است' };
         const fp = await getFingerprint();
         const pid = localStorage.getItem(LS_PLAYER_ID);
         sessionStorage.removeItem('sy_authorized_day');
-        const { data } = await sb.rpc('finish_game', {
+        const { data, error } = await sb.rpc('finish_game', {
             p_player_id: pid, p_fingerprint: fp, p_day: day, p_won: won, p_score: score
         });
-        return data;
+        if (error) {
+            console.error('finish_game error:', error);
+            return { ok: false, error: error.message };
+        }
+        return data || { ok: false, error: 'پاسخی از سرور دریافت نشد' };
     }
 
     async function getFinaleBoard() {
-        if (!checkConfigReady()) return null;
+        if (!checkConfigReady()) return { error: 'دیتابیس آماده نیست' };
         const fp = await getFingerprint();
         const pid = localStorage.getItem(LS_PLAYER_ID) || null;
         const { data, error } = await sb.rpc('get_finale_board', { p_player_id: pid, p_fingerprint: fp });
-        if (error) { console.error(error); return null; }
+        if (error) {
+            console.error('get_finale_board error:', error);
+            return { error: error.message };
+        }
         return data;
     }
 
@@ -268,7 +268,6 @@ window.Core = (() => {
         await sb.rpc('set_leaderboard_visibility', { p_player_id: pid, p_fingerprint: fp, p_show: show });
     }
 
-    /* ================= ناوبری، شمارش معکوس و رابط کاربری ================= */
     function shouldShowCountdownOnly(state) {
         if (state.results_ready) return true;
         const p = state.player;
@@ -339,7 +338,6 @@ window.Core = (() => {
         setTimeout(() => { a.classList.add('ringing'); playSound(880, 'sine', 0.15, 0.04); }, 2800);
     }
 
-    /* ================= افکت‌های صوتی ================= */
     let audioCtx = null;
     function playSound(freq = 520, type = 'sine', dur = 0.15, vol = 0.06) {
         try {
@@ -371,7 +369,7 @@ window.Core = (() => {
     }
 
     return {
-        toFa, go, fetchState, registerPlayer, burnChance, finishGame, getFinaleBoard,
+        toFa, go, fetchState, registerPlayer, burnChance, saveFinalScore, finishGame, getFinaleBoard,
         setVisibility, shouldShowCountdownOnly, getCountdownTarget,
         startServerCountdown, renderWinners, initChannelBubble, playSound, playSquidChime
     };
