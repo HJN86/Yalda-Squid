@@ -10,6 +10,9 @@ window.SQUID_CONFIG = {
     CHANNEL_URL: 'https://eitaa.com/Somood1404',
     CHANNEL_IMAGE: 'assets/images/channel.jpg',
 
+    // لینک آیدی ادمین در ایتا برای ارسال کد جایزه برندگان (آیدی خودتان را جای YOUR_ADMIN_ID بگذارید)
+    PRIZE_CLAIM_URL: 'https://eitaa.com/Ma_Taraknaka_Yabnal_Hossain',
+
     // ۳. تنظیمات و آدرس فایل بازی‌های ۴ روز رویداد
     DAYS: [
         {
