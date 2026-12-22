@@ -3,84 +3,63 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>SQUID YALDA | اسکویید یلدا</title>
     <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
-    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/theme.css?v=5">
     <style>
+        .fs-btn {
+            position: fixed; top: 14px; left: 14px; z-index: 65;
+            background: rgba(18, 9, 19, 0.85);
+            backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(245, 185, 66, 0.45);
+            color: #ffe8a3; padding: 7px 12px; border-radius: 12px;
+            font-family: inherit; font-size: 0.78rem; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
         .slide { display: none; text-align: center; animation: slideAppear 0.5s ease; }
         .slide.active { display: block; }
         @keyframes slideAppear { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-
-        .hero-logo-box {
-            width: 195px; height: 195px; margin: 0 auto 8px;
-            filter: drop-shadow(0 0 28px var(--pink-glow));
-            animation: slowFloat 4s ease-in-out infinite;
-        }
-        .en-title {
-            font-size: 2rem; font-weight: 900; letter-spacing: 5px;
-            background: linear-gradient(90deg, #fff 0%, var(--pink) 50%, #fff 100%);
-            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-        }
+        .hero-logo-box { width: 195px; height: 195px; margin: 0 auto 8px; filter: drop-shadow(0 0 28px var(--pink-glow)); animation: slowFloat 4s ease-in-out infinite; }
+        .en-title { font-size: 2rem; font-weight: 900; letter-spacing: 5px; background: linear-gradient(90deg, #fff 0%, var(--pink) 50%, #fff 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
         .fa-sub { font-size: 1rem; color: var(--gold); font-weight: 700; margin: 4px 0 12px; }
         .dots { display: flex; justify-content: center; gap: 8px; margin: 18px 0; }
         .dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.2); transition: 0.3s; }
         .dot.active { width: 26px; border-radius: 10px; background: var(--pink); box-shadow: 0 0 10px var(--pink-glow); }
-
-        .slide-icon {
-            font-size: 3.6rem; margin-bottom: 12px; display: inline-block;
-            filter: drop-shadow(0 0 18px rgba(245, 185, 66, 0.5));
-            animation: slowFloat 3s ease-in-out infinite;
-        }
+        .slide-icon { font-size: 3.6rem; margin-bottom: 12px; display: inline-block; filter: drop-shadow(0 0 18px rgba(245, 185, 66, 0.5)); animation: slowFloat 3s ease-in-out infinite; }
         .slide h2 { color: var(--gold); font-size: 1.3rem; margin-bottom: 10px; }
         .slide p { color: #e2cfd6; font-size: 0.9rem; line-height: 1.85; margin-bottom: 10px; }
-
         .mini-header { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 12px; }
         .mini-header svg { width: 44px; height: 44px; filter: drop-shadow(0 0 12px var(--pink-glow)); }
-
-        .reg-input {
-            width: 100%; padding: 14px; border-radius: 14px;
-            background: rgba(0,0,0,0.48); border: 1.5px solid rgba(237,27,118,0.45);
-            color: #fff; font-family: inherit; font-size: 1rem; text-align: center;
-            outline: none; margin-bottom: 10px; transition: border-color 0.25s, box-shadow 0.25s;
-        }
-        .reg-input:focus { border-color: var(--gold); box-shadow: 0 0 16px rgba(245,185,66,0.25); }
+        .reg-input { width: 100%; padding: 14px; border-radius: 14px; background: rgba(0,0,0,0.48); border: 1.5px solid rgba(237,27,118,0.45); color: #fff; font-family: inherit; font-size: 1rem; text-align: center; outline: none; margin-bottom: 10px; }
+        .reg-input:focus { border-color: var(--gold); }
         .err-msg { color: #ff6b8b; font-size: 0.84rem; margin-bottom: 10px; min-height: 20px; }
     </style>
 </head>
 <body>
-    <div class="container">
+    <button type="button" class="fs-btn" id="fs-btn" onclick="toggleFullscreen()">⛶ تمام‌صفحه</button>
+
+    <div class="container" style="padding-top: 56px;">
         <div class="glass-card">
             <div id="loading-view" style="text-align:center; padding:50px 0; color:var(--muted);">
                 در حال اتصال به عمارت اسکویید یلدا... ⏳
             </div>
 
-            <!-- اسلایدهای پیش‌نمایش -->
             <div id="slides-view" style="display:none;">
-                <!-- اسلاید ۱: همان لوگوی لیزری و پیش‌نمایش کامل -->
                 <div class="slide active">
                     <div class="hero-logo-box">
                         <svg viewBox="0 0 240 240" xmlns="http://www.w3.org/2000/svg">
                             <defs>
-                                <radialGradient id="pomGrad" cx="50%" cy="42%" r="58%">
-                                    <stop offset="0%" stop-color="#c9184a"/>
-                                    <stop offset="60%" stop-color="#6b0722"/>
-                                    <stop offset="100%" stop-color="#29030e"/>
-                                </radialGradient>
-                                <linearGradient id="crownGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                                    <stop offset="0%" stop-color="#00a896"/>
-                                    <stop offset="100%" stop-color="#ed1b76"/>
-                                </linearGradient>
-                                <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
-                                    <feGaussianBlur stdDeviation="3" result="blur"/>
-                                    <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                                </filter>
+                                <radialGradient id="pomGrad" cx="50%" cy="42%" r="58%"><stop offset="0%" stop-color="#c9184a"/><stop offset="60%" stop-color="#6b0722"/><stop offset="100%" stop-color="#29030e"/></radialGradient>
+                                <linearGradient id="crownGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#00a896"/><stop offset="100%" stop-color="#ed1b76"/></linearGradient>
+                                <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
                             </defs>
                             <circle class="draw-line" pathLength="100" cx="120" cy="128" r="102" fill="none" stroke="rgba(0,168,150,0.4)" stroke-width="1.5" stroke-dasharray="4 4"/>
                             <circle class="draw-line draw-delay-1" pathLength="100" cx="120" cy="128" r="94" fill="none" stroke="rgba(237,27,118,0.3)" stroke-width="1"/>
                             <g class="fade-fill">
                                 <path d="M 96 68 L 84 36 L 106 48 L 120 22 L 134 48 L 156 36 L 144 68 Z" fill="url(#crownGrad)" opacity="0.9"/>
                                 <path d="M 120 64 C 176 64, 200 106, 195 152 C 190 192, 156 212, 120 212 C 84 212, 50 192, 45 152 C 40 106, 64 64, 120 64 Z" fill="url(#pomGrad)"/>
-                                <ellipse cx="95" cy="94" rx="22" ry="10" transform="rotate(-24 95 94)" fill="rgba(255,255,255,0.12)"/>
                             </g>
                             <path class="draw-line" pathLength="100" d="M 96 66 L 84 36 L 106 48 L 120 22 L 134 48 L 156 36 L 144 66" fill="none" stroke="#f5b942" stroke-width="3" stroke-linejoin="round" filter="url(#neonGlow)"/>
                             <path class="draw-line draw-delay-1" pathLength="100" d="M 120 64 C 176 64, 200 106, 195 152 C 190 192, 156 212, 120 212 C 84 212, 50 192, 45 152 C 40 106, 64 64, 120 64 Z" fill="none" stroke="#ed1b76" stroke-width="3.2" filter="url(#neonGlow)"/>
@@ -91,10 +70,8 @@
                             </g>
                             <g class="fade-fill">
                                 <path d="M 96 184 L 112 172 L 126 182 L 146 170 L 136 196 L 106 198 Z" fill="#1f020a" stroke="#f5b942" stroke-width="1.2"/>
-                                <polygon points="108,183 114,178 118,185 111,189" fill="#ff2e63"/>
-                                <polygon points="122,186 128,180 132,188 125,192" fill="#ff4d79"/>
-                                <polygon points="114,193 120,189 123,196 116,197" fill="#f5b942"/>
-                                <polygon points="133,178 140,175 138,184 132,183" fill="#ff2e63"/>
+                                <polygon points="108,183 114,178 118,185 111,189" fill="#ff2e63"/><polygon points="122,186 128,180 132,188 125,192" fill="#ff4d79"/>
+                                <polygon points="114,193 120,189 123,196 116,197" fill="#f5b942"/><polygon points="133,178 140,175 138,184 132,183" fill="#ff2e63"/>
                             </g>
                         </svg>
                     </div>
@@ -103,28 +80,22 @@
                     <p>۴۵۶ مهمان، ۴ روز چالش، یک جایزه بزرگ در بلندترین شب سال!</p>
                 </div>
 
-                <!-- اسلاید ۲ -->
                 <div class="slide">
                     <div class="slide-icon">🔑</div>
                     <h2>چطور به فینال برسیم؟</h2>
-                    <p>در ۳ روز اول، هر روز یک در باز می‌شود و در طول کل روز فرصت بازی دارید. اگر در <strong>تنها یکی</strong> از این ۳ روز برنده شوید، <strong>کلید فینال</strong> را می‌گیرید!</p>
-                    <p style="color:var(--teal); font-size:0.84rem;">فینال فقط در شب یلدا (ساعت ۸ تا ۱۲ شب) برای دارندگان کلید باز است.</p>
+                    <p>در ۳ روز اول، هر روز یک در باز می‌شود. اگر در <strong>تنها یکی</strong> از این ۳ روز برنده شوید، <strong>کلید فینال</strong> را می‌گیرید!</p>
                 </div>
 
-                <!-- اسلاید ۳ -->
                 <div class="slide">
                     <div class="slide-icon">🛡️</div>
                     <h2>قوانین مهم بقا</h2>
-                    <p>هر نفر با دستگاه خود فقط یک‌بار با یک نام منحصربه‌فرد ثبت‌نام می‌کند. اگر وسط بازی صفحه را ببندید، شانس آن روزتان می‌سوزد و باید تا روز بعد صبر کنید.</p>
+                    <p>هر نفر با دستگاه خود فقط یک‌بار با یک نام منحصربه‌فرد ثبت‌نام می‌کند. اگر وسط بازی صفحه را ببندید، شانس آن روزتان می‌سوزد.</p>
                 </div>
 
-                <div class="dots">
-                    <span class="dot active"></span><span class="dot"></span><span class="dot"></span>
-                </div>
+                <div class="dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
                 <button class="btn-pink" id="next-slide-btn" onclick="nextSlide()">پذیرش دعوت‌نامه ○ △ □</button>
             </div>
 
-            <!-- صفحه ثبت‌نام تک‌اسمی -->
             <div id="register-view" style="display:none; text-align:center;">
                 <div class="mini-header">
                     <svg viewBox="0 0 240 240">
@@ -153,26 +124,39 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
-    <script src="js/core.js"></script>
+    <script src="js/config.js?v=5"></script>
+    <script src="js/core.js?v=5"></script>
     <script>
+        const fsBtn = document.getElementById('fs-btn');
+        function updateFsLabel() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            fsBtn.textContent = isFs ? '🗗 خروج از تمام‌صفحه' : '⛶ تمام‌صفحه';
+        }
+        document.addEventListener('fullscreenchange', updateFsLabel);
+        document.addEventListener('webkitfullscreenchange', updateFsLabel);
+
+        window.toggleFullscreen = () => {
+            Core.playSound(520);
+            const doc = document.documentElement, fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            if (!fsEl) {
+                const req = doc.requestFullscreen || doc.webkitRequestFullscreen;
+                if (req) req.call(doc).catch(() => alert('در مرورگر این گوشی از منو گزینه Add to Home Screen را بزنید.'));
+                else alert('در آیفون دکمه Share را بزنید و Add to Home Screen را انتخاب کنید.');
+            } else {
+                const exit = document.exitFullscreen || document.webkitExitFullscreen;
+                if (exit) exit.call(document);
+            }
+        };
+
         let slideIdx = 0;
-        const slides = document.querySelectorAll('.slide');
-        const dots = document.querySelectorAll('.dot');
+        const slides = document.querySelectorAll('.slide'), dots = document.querySelectorAll('.dot');
 
         window.nextSlide = () => {
-            if (slideIdx === 0) Core.playSquidChime();
-            else Core.playSound(540);
-
+            if (slideIdx === 0) Core.playSquidChime(); else Core.playSound(540);
             if (slideIdx < slides.length - 1) {
-                slides[slideIdx].classList.remove('active');
-                dots[slideIdx].classList.remove('active');
-                slideIdx++;
-                slides[slideIdx].classList.add('active');
-                dots[slideIdx].classList.add('active');
-                if (slideIdx === slides.length - 1) {
-                    document.getElementById('next-slide-btn').textContent = 'ورود به صفحه ثبت‌نام ←';
-                }
+                slides[slideIdx].classList.remove('active'); dots[slideIdx].classList.remove('active');
+                slideIdx++; slides[slideIdx].classList.add('active'); dots[slideIdx].classList.add('active');
+                if (slideIdx === slides.length - 1) document.getElementById('next-slide-btn').textContent = 'ورود به صفحه ثبت‌نام ←';
             } else {
                 document.getElementById('slides-view').style.display = 'none';
                 document.getElementById('register-view').style.display = 'block';
@@ -181,24 +165,19 @@
 
         window.submitReg = async (e) => {
             e.preventDefault();
-            const btn = document.getElementById('reg-btn');
-            const errEl = document.getElementById('reg-error');
+            const btn = document.getElementById('reg-btn'), errEl = document.getElementById('reg-error');
             const name = document.getElementById('username-input').value.trim();
-            errEl.textContent = '';
-            btn.disabled = true; btn.textContent = 'در حال ثبت در سرور...';
+            errEl.textContent = ''; btn.disabled = true; btn.textContent = 'در حال ثبت در سرور...';
 
             const res = await Core.registerPlayer(name);
             if (res.ok) {
                 Core.playSquidChime();
-                const state = await Core.fetchState();
-                routePlayer(state);
+                routePlayer(await Core.fetchState());
             } else {
                 Core.playSound(180, 'sawtooth', 0.2);
                 errEl.textContent = res.error;
                 btn.disabled = false; btn.textContent = 'ثبت‌نام و ورود به اتاق درها ○ △ □';
-                if (res.player) {
-                    setTimeout(async () => { routePlayer(await Core.fetchState()); }, 1500);
-                }
+                if (res.player) setTimeout(async () => routePlayer(await Core.fetchState()), 1500);
             }
         };
 
@@ -211,7 +190,14 @@
             Core.initChannelBubble();
             const state = await Core.fetchState();
             if (!state) return;
+
+            // اگر فینال تمام شده (یا در حال امتیازات زنده است و فرد ثبت‌نام نکرده)، مستقیم برود صفحه نتایج/امتیازات
+            if (state.results_ready || (state.scoreboard_live && !state.player)) {
+                Core.go('countdown.html');
+                return;
+            }
             if (state.player) { routePlayer(state); return; }
+
             document.getElementById('loading-view').style.display = 'none';
             document.getElementById('slides-view').style.display = 'block';
             Core.renderWinners(document.getElementById('winners-list'), state.winners);
