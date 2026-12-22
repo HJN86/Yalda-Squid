@@ -1,295 +1,533 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>امتیازات زنده و شمارش معکوس | SQUID YALDA</title>
-    <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
-    <link rel="stylesheet" href="css/theme.css">
-    <style>
-        .live-header {
-            display: flex; justify-content: space-between; align-items: center;
-            margin-bottom: 12px; gap: 8px;
-        }
-        .live-badge {
-            display: inline-flex; align-items: center; gap: 6px;
-            background: rgba(255, 30, 66, 0.18); border: 1px solid #ff1e42;
-            color: #ff7a92; padding: 4px 11px; border-radius: 20px;
-            font-size: 0.78rem; font-weight: 800;
-        }
-        .live-dot {
-            width: 8px; height: 8px; border-radius: 50%; background: #ff1e42;
-            box-shadow: 0 0 8px #ff1e42; animation: blinkLive 1s infinite;
-        }
-        @keyframes blinkLive { 0%,100%{opacity:1} 50%{opacity:0.25} }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>نتایج و امتیازات | اسکویید یلدا</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/theme.css?v=5">
+  <style>
+    body.results-mode #bgCanvas, body.results-mode .vignette { display: none !important; }
+    #resultsCanvas { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 1; }
+    body.results-mode #resultsCanvas { display: block; }
+    .results-vignette { display: none; position: fixed; inset: 0; pointer-events: none; z-index: 2; background: radial-gradient(circle, transparent 42%, rgba(0, 0, 0, 0.85) 100%); }
+    body.results-mode .results-vignette { display: block; }
 
-        .refresh-btn {
-            background: rgba(0, 168, 150, 0.2); border: 1px solid var(--teal);
-            color: #9bf7ec; padding: 5px 11px; border-radius: 10px;
-            font-family: inherit; font-size: 0.78rem; font-weight: bold; cursor: pointer;
-        }
-        .refresh-btn:active { transform: scale(0.95); }
+    .live-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .live-badge { display: inline-flex; align-items: center; gap: 6px; background: rgba(255,30,66,0.18); border: 1px solid #ff1e42; color: #ff7a92; padding: 4px 11px; border-radius: 20px; font-size: 0.78rem; font-weight: 800; }
+    .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #ff1e42; animation: blinkLive 1s infinite; }
+    @keyframes blinkLive { 0%,100%{opacity:1} 50%{opacity:0.25} }
+    .refresh-btn { background: rgba(0,168,150,0.2); border: 1px solid var(--teal); color: #9bf7ec; padding: 5px 11px; border-radius: 10px; font-family: inherit; font-size: 0.78rem; font-weight: bold; cursor: pointer; }
+    .pending-info { background: rgba(245,185,66,0.1); border: 1px dashed rgba(245,185,66,0.4); color: #ffe8a3; font-size: 0.8rem; padding: 8px 12px; border-radius: 12px; margin-bottom: 14px; text-align: center; }
 
-        /* تایمر جمع‌وجور بالای جدول زنده */
-        .mini-cd .countdown-grid { margin: 10px 0 14px; gap: 7px; }
-        .mini-cd .cd-box { min-width: 52px; padding: 6px 5px; }
-        .mini-cd .cd-box strong { font-size: 1.15rem; }
+    .bgm-btn { display: none; position: fixed; top: 14px; right: 14px; z-index: 65; background: rgba(18, 9, 19, 0.88); border: 1px solid rgba(245,185,66,0.45); color: #ffe8a3; padding: 7px 12px; border-radius: 12px; font-family: inherit; font-size: 0.8rem; font-weight: bold; cursor: pointer; }
+    body.results-mode .bgm-btn { display: block; }
 
-        .pending-info {
-            background: rgba(245, 185, 66, 0.1); border: 1px dashed rgba(245, 185, 66, 0.4);
-            color: #ffe8a3; font-size: 0.8rem; padding: 8px 12px;
-            border-radius: 12px; margin-bottom: 14px;
-        }
+    .results-header { text-align: center; margin-bottom: 14px; }
+    .squid-symbols { display: inline-flex; align-items: center; gap: 10px; background: rgba(237,27,118,0.12); border: 1px solid rgba(237,27,118,0.38); padding: 5px 14px; border-radius: 999px; font-size: 0.8rem; font-weight: 800; color: var(--gold); margin-bottom: 10px; }
+    .main-title { font-size: 1.5rem; font-weight: 900; background: linear-gradient(135deg, #fff 15%, var(--gold) 65%, var(--pink) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .sub-title { font-size: 0.82rem; color: var(--muted); margin-top: 4px; }
 
-        /* جدول امتیازات زنده */
-        .board-list {
-            display: flex; flex-direction: column; gap: 8px;
-            max-height: 360px; overflow-y: auto; padding-left: 2px;
-        }
-        .board-row {
-            display: flex; align-items: center; justify-content: space-between;
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-radius: 14px; padding: 10px 12px;
-            transition: transform 0.2s;
-        }
-        .board-row.rank-1 {
-            background: linear-gradient(90deg, rgba(245, 185, 66, 0.18), rgba(237, 27, 118, 0.08));
-            border-color: rgba(245, 185, 66, 0.65);
-        }
-        .board-row.rank-2 {
-            background: rgba(203, 213, 225, 0.12);
-            border-color: rgba(203, 213, 225, 0.45);
-        }
-        .board-row.rank-3 {
-            background: rgba(217, 119, 6, 0.14);
-            border-color: rgba(217, 119, 6, 0.45);
-        }
-        .board-row.is-me {
-            box-shadow: 0 0 14px rgba(0, 245, 155, 0.25);
-            border-color: #00f59b;
-        }
+    .podium-section { position: relative; margin: 18px 0 10px; padding: 12px 4px 0; }
+    .podium-grid { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; direction: ltr; }
+    .podium-col { direction: rtl; display: flex; flex-direction: column; align-items: center; position: relative; }
+    .char-stage { width: 84px; height: 86px; display: flex; align-items: flex-end; justify-content: center; margin-bottom: -4px; z-index: 4; }
+    .char-bob-2 { animation: charBob 2.2s ease-in-out infinite; }
+    .char-bob-3 { animation: charBob 2.5s ease-in-out 0.4s infinite; }
+    @keyframes charBob { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-6px) scale(1.03); } }
+    .podium-shadow { width: 48px; height: 8px; background: rgba(0,0,0,0.55); border-radius: 50%; margin-bottom: 2px; }
+    .pedestal { width: 100%; border-radius: 18px 18px 10px 10px; padding: 10px 6px; text-align: center; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: space-between; align-items: center; }
+    .pedestal::before { content: ""; position: absolute; top: 0; left: 0; right: 0; height: 4px; }
+    .pedestal-1 { min-height: 122px; background: linear-gradient(180deg, rgba(245,185,66,0.28), rgba(42,16,26,0.92)); border: 1.5px solid rgba(245,185,66,0.72); }
+    .pedestal-1::before { background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+    .pedestal-2 { min-height: 98px; background: linear-gradient(180deg, rgba(237,27,118,0.24), rgba(22,10,24,0.92)); border: 1.5px solid rgba(237,27,118,0.6); }
+    .pedestal-2::before { background: linear-gradient(90deg, transparent, var(--pink), transparent); }
+    .pedestal-3 { min-height: 82px; background: linear-gradient(180deg, rgba(0,168,150,0.24), rgba(12,18,24,0.92)); border: 1.5px solid rgba(0,168,150,0.58); }
+    .pedestal-3::before { background: linear-gradient(90deg, transparent, var(--teal), transparent); }
+    .rank-medal { font-size: 1.25rem; line-height: 1; }
+    .podium-name { font-size: 0.84rem; font-weight: 900; color: #fff; margin: 4px 0 2px; word-break: break-word; }
+    .pedestal-1 .podium-name { color: #ffe7a3; font-size: 0.92rem; }
+    .podium-score { font-size: 0.72rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(0,0,0,0.45); color: var(--muted); }
+    .pedestal-1 .podium-score { color: var(--gold); }
+    .roam-status { font-size: 0.66rem; color: #ffd97d; background: rgba(245,185,66,0.16); border: 1px dashed rgba(245,185,66,0.45); padding: 3px 8px; border-radius: 999px; margin-bottom: 10px; white-space: nowrap; }
 
-        .row-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
-        .rank-badge {
-            width: 30px; height: 30px; border-radius: 10px;
-            background: rgba(0,0,0,0.45); display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 0.9rem; flex-shrink: 0;
-        }
-        .p-name-txt {
-            font-weight: bold; font-size: 0.92rem; color: #fff;
-            white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 155px;
-        }
-        .me-tag {
-            background: #00a896; color: #fff; font-size: 0.68rem;
-            padding: 1px 6px; border-radius: 8px; margin-right: 4px;
-        }
-        .p-num-sub { font-size: 0.72rem; color: var(--muted); }
-        .score-pill {
-            background: rgba(245, 185, 66, 0.15); border: 1px solid rgba(245, 185, 66, 0.4);
-            color: var(--gold); padding: 5px 11px; border-radius: 12px;
-            font-weight: 900; font-size: 0.92rem; direction: ltr; flex-shrink: 0;
-        }
-    </style>
+    #roamingWinner { display: none; position: fixed; left: 0; top: 0; width: 78px; height: 88px; z-index: 50; cursor: pointer; will-change: transform; filter: drop-shadow(0 10px 16px rgba(0,0,0,0.65)); }
+    body.results-mode #roamingWinner { display: block; }
+    .winner-sprite { width: 100%; height: 100%; transform-origin: center bottom; transition: transform 0.12s linear; }
+    .winner-bubble { position: absolute; bottom: 84px; left: 50%; transform: translateX(-50%) scale(0.85); background: rgba(16,8,20,0.94); border: 1.5px solid var(--gold); color: #ffeaa7; font-size: 0.72rem; font-weight: 800; padding: 4px 10px; border-radius: 14px; white-space: nowrap; opacity: 0; pointer-events: none; transition: 0.25s; }
+    .winner-bubble.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    .walking .leg-l { animation: walkLegL 0.24s ease-in-out infinite alternate; transform-origin: 32px 62px; }
+    .walking .leg-r { animation: walkLegR 0.24s ease-in-out infinite alternate; transform-origin: 48px 62px; }
+    .cheering .arm-l { animation: waveArmL 0.3s ease-in-out infinite alternate; transform-origin: 20px 44px; }
+    .cheering .arm-r { animation: waveArmR 0.3s ease-in-out infinite alternate; transform-origin: 60px 44px; }
+    @keyframes walkLegL { from { transform: rotate(-22deg); } to { transform: rotate(22deg); } }
+    @keyframes walkLegR { from { transform: rotate(22deg); } to { transform: rotate(-22deg); } }
+    @keyframes waveArmL { from { transform: rotate(-18deg); } to { transform: rotate(32deg); } }
+    @keyframes waveArmR { from { transform: rotate(18deg); } to { transform: rotate(-32deg); } }
+
+    .leaderboard-card { margin-top: 14px; padding: 18px 14px; }
+    .lb-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 8px; }
+    .lb-title { font-size: 0.96rem; font-weight: 900; color: var(--gold); }
+    .lb-count { font-size: 0.75rem; background: rgba(255,255,255,0.08); padding: 3px 10px; border-radius: 999px; color: var(--muted); }
+    .search-box { width: 100%; background: rgba(0,0,0,0.42); border: 1px solid rgba(237,27,118,0.32); border-radius: 13px; padding: 10px 14px; color: #fff; font-family: inherit; font-size: 0.85rem; margin-bottom: 12px; outline: none; }
+    .lb-list { display: flex; flex-direction: column; gap: 8px; }
+    .lb-row { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.07); border-radius: 16px; padding: 10px 12px; }
+    .lb-row.is-me { background: linear-gradient(135deg, rgba(237,27,118,0.2), rgba(0,168,150,0.16)); border-color: var(--pink); }
+    .lb-rank { width: 32px; height: 32px; border-radius: 10px; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.85rem; color: var(--muted); flex-shrink: 0; }
+    .lb-info { flex: 1; min-width: 0; text-align: right; }
+    .lb-name { font-size: 0.88rem; font-weight: 800; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .lb-meta { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+    .lb-score-wrap { text-align: left; flex-shrink: 0; }
+    .lb-score { font-size: 0.9rem; font-weight: 900; color: #fff; }
+    .lb-badge { display: inline-block; font-size: 0.66rem; font-weight: 700; padding: 2px 7px; border-radius: 999px; margin-top: 2px; }
+    .badge-alive { background: rgba(0,168,150,0.22); color: #7ef9eb; border: 1px solid rgba(0,168,150,0.45); }
+    .badge-out { background: rgba(158,11,49,0.28); color: #ffa6bd; border: 1px solid rgba(237,27,118,0.35); }
+
+    .prize-overlay { display: none; position: fixed; inset: 0; z-index: 80; background: rgba(5, 2, 8, 0.86); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); align-items: center; justify-content: center; padding: 20px; }
+    .prize-overlay.open { display: flex; animation: cardAppear 0.4s ease; }
+    .code-copy-box { background: rgba(0,0,0,0.55); border: 2px dashed var(--gold); border-radius: 16px; padding: 14px; margin: 14px 0 10px; cursor: pointer; }
+    .code-copy-box:active { transform: scale(0.97); background: rgba(245,185,66,0.14); }
+    .prize-code-txt { font-family: monospace; font-size: 1.45rem; font-weight: 900; color: var(--gold); letter-spacing: 2px; direction: ltr; }
+    .send-link-btn { display: block; width: 100%; padding: 12px; border-radius: 14px; text-decoration: none; background: rgba(0,168,150,0.22); border: 1px solid var(--teal); color: #9bf7ec; font-weight: bold; font-size: 0.92rem; margin-bottom: 12px; }
+  </style>
 </head>
 <body>
-    <div class="container">
-        <div class="glass-card" id="main-card" style="text-align:center;">
-            <div id="loading-box" style="padding:40px 0; color:var(--muted);">در حال دریافت اطلاعات از سرور... ⏳</div>
 
-            <!-- ۱. حالت شمارش معکوس (قبل از شروع فینال) -->
-            <div id="countdown-view" style="display:none;">
-                <div id="status-icon" style="font-size:3.2rem; margin-bottom:8px;">⏳</div>
-                <h2 id="cd-title" style="color:var(--gold); margin-bottom:8px;">تا باز شدن درِ بعدی...</h2>
-                <p id="cd-desc" style="font-size:0.88rem; color:var(--muted); line-height:1.7;"></p>
-                <div class="countdown-grid" id="cd-timer"></div>
+  <audio id="resultsBgm" loop preload="auto">
+    <source src="assets/music.mp3" type="audio/mpeg">
+    <source src="assets/music.ogg" type="audio/ogg">
+  </audio>
+  <button class="bgm-btn" id="bgm-btn" onclick="toggleBgm()">🔊 موزیک</button>
 
-                <div class="winners-box" style="text-align:right;">
-                    <div class="winners-title">🔑 کسانی که تا کنون کلید فینال را گرفته‌اند:</div>
-                    <div class="winners-list" id="winners-list"></div>
-                </div>
-            </div>
+  <canvas id="resultsCanvas"></canvas>
+  <div class="results-vignette"></div>
 
-            <!-- ۲. حالت امتیازات زنده فینال (۸ تا ۱۲ شب یلدا) -->
-            <div id="live-board-view" style="display:none; text-align:right;">
-                <div class="live-header">
-                    <div class="live-badge"><span class="live-dot"></span> <span id="board-status-label">امتیازات زنده فینال</span></div>
-                    <button class="refresh-btn" id="refresh-board-btn" onclick="refreshLiveBoard(true)">🔄 بروزرسانی</button>
-                </div>
+  <div id="roamingWinner" class="cheering" title="روی قهرمان ضربه بزنید!">
+    <div class="winner-bubble" id="winnerBubble">هورا! قهرمان یلدا 🍉👑</div>
+    <div class="winner-sprite" id="winnerSprite">
+      <svg viewBox="0 0 80 86" width="100%" height="100%">
+        <polygon points="24,18 28,6 36,13 40,4 44,13 52,6 56,18" fill="#f5b942" stroke="#fff3c4" stroke-width="1.5"/>
+        <g class="arm-l"><path d="M20,44 Q9,36 11,26" stroke="#ed1b76" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="11" cy="25" r="4" fill="#ffe8a3"/></g>
+        <g class="arm-r"><path d="M60,44 Q71,36 69,26" stroke="#ed1b76" stroke-width="6" stroke-linecap="round" fill="none"/><circle cx="69" cy="25" r="4" fill="#ffe8a3"/></g>
+        <g class="leg-l"><path d="M32,62 L28,77" stroke="#00a896" stroke-width="6.5" stroke-linecap="round"/><ellipse cx="26" cy="79" rx="6" ry="3.5" fill="#fff"/></g>
+        <g class="leg-r"><path d="M48,62 L52,77" stroke="#00a896" stroke-width="6.5" stroke-linecap="round"/><ellipse cx="54" cy="79" rx="6" ry="3.5" fill="#fff"/></g>
+        <circle cx="40" cy="42" r="24" fill="#146b3a" stroke="#7bed9f" stroke-width="2"/>
+        <path d="M28,21 Q23,42 28,63" stroke="#0a3d20" stroke-width="3" fill="none"/><path d="M52,21 Q57,42 52,63" stroke="#0a3d20" stroke-width="3" fill="none"/>
+        <circle cx="40" cy="43" r="18" fill="#ed1b76"/>
+        <ellipse cx="28" cy="36" rx="1.6" ry="2.6" fill="#1a050d" transform="rotate(-15 28 36)"/><ellipse cx="52" cy="36" rx="1.6" ry="2.6" fill="#1a050d" transform="rotate(15 52 36)"/>
+        <path d="M31,41 Q34,36 37,41" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/><path d="M43,41 Q46,36 49,41" stroke="#fff" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+        <path d="M34,47 Q40,55 46,47 Z" fill="#fff"/>
+      </svg>
+    </div>
+  </div>
 
-                <h2 style="color:var(--gold); font-size:1.2rem; text-align:center; margin-bottom:4px;" id="board-heading">
-                    جدول امتیازات تا این لحظه
-                </h2>
-
-                <div class="mini-cd" id="mini-cd-wrap">
-                    <div style="font-size:0.76rem; color:var(--muted); text-align:center;">زمان باقی‌مانده تا پایان فینال (ساعت ۲۴:۰۰):</div>
-                    <div class="countdown-grid" id="finale-end-cd"></div>
-                </div>
-
-                <div class="pending-info" id="pending-info" style="text-align:center;">
-                    در حال بررسی فینالیست‌ها...
-                </div>
-
-                <div class="board-list" id="board-list"></div>
-            </div>
-        </div>
+  <div class="container">
+    <div id="loading-box" class="glass-card" style="text-align:center; padding:45px 20px; color:var(--muted);">
+      در حال دریافت اطلاعات از سرور... ⏳
     </div>
 
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="js/config.js"></script>
-    <script src="js/core.js"></script>
-    <script>
-        let currentState = null;
-        let autoPollTimer = null;
-        let cdStarted = false;
+    <div id="countdown-view" class="glass-card" style="display:none; text-align:center;">
+      <div id="status-icon" style="font-size:3.2rem; margin-bottom:8px;">⏳</div>
+      <h2 id="cd-title" style="color:var(--gold); margin-bottom:8px;">تا باز شدن درِ بعدی...</h2>
+      <p id="cd-desc" style="font-size:0.88rem; color:var(--muted); line-height:1.7;"></p>
+      <div class="countdown-grid" id="cd-timer"></div>
+      <div class="winners-box" style="text-align:right;">
+        <div class="winners-title">🔑 کسانی که تا کنون کلید فینال را گرفته‌اند:</div>
+        <div class="winners-list" id="winners-list"></div>
+      </div>
+    </div>
 
-        function esc(str) {
-            return String(str ?? '').replace(/[&<>"']/g, m => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            })[m]);
+    <div id="live-board-view" class="glass-card" style="display:none;">
+      <div class="live-header">
+        <div class="live-badge"><span class="live-dot"></span> امتیازات زنده فینال</div>
+        <button class="refresh-btn" id="refresh-board-btn" onclick="refreshLiveBoard(true)">🔄 بروزرسانی</button>
+      </div>
+      <h2 style="color:var(--gold); font-size:1.18rem; text-align:center; margin-bottom:6px;">جدول امتیازات تا این لحظه</h2>
+      <div style="font-size:0.75rem; color:var(--muted); text-align:center;">زمان باقی‌مانده تا پایان فینال:</div>
+      <div class="countdown-grid" id="finale-end-cd"></div>
+      <div class="pending-info" id="pending-info">در حال بررسی...</div>
+      <div class="lb-list" id="live-list" style="max-height:350px; overflow-y:auto;"></div>
+    </div>
+
+    <div id="final-results-view" style="display:none;">
+      <div class="glass-card" style="padding-bottom: 16px;">
+        <div class="results-header">
+          <div class="squid-symbols"><span>◯</span><span>△</span><span>▢</span><span>نتایج نهایی اسکویید یلدا</span><span>🍉</span></div>
+          <h1 class="main-title">جدول قهرمانان شب یلدا</h1>
+          <p class="sub-title">روی قهرمان اول کلیک کنید 👆</p>
+        </div>
+
+        <button class="btn-teal" id="reopen-prize-btn" style="display:none; margin-bottom:10px;" onclick="openPrizeModal()">🎁 مشاهده کد جایزه من</button>
+
+        <div class="podium-section">
+          <div class="podium-grid">
+            <div class="podium-col">
+              <div class="char-stage char-bob-2">
+                <svg viewBox="0 0 80 86" width="76" height="82">
+                  <polygon points="32,16 35,8 40,14 45,8 48,16" fill="#9e0b31" stroke="#ff7eb3" stroke-width="1.5"/>
+                  <line x1="33" y1="62" x2="31" y2="78" stroke="#00a896" stroke-width="6" stroke-linecap="round"/><line x1="47" y1="62" x2="49" y2="78" stroke="#00a896" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M20,44 Q12,48 14,56" stroke="#00a896" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M60,44 Q68,48 66,56" stroke="#00a896" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+                  <circle cx="40" cy="40" r="22" fill="#b80d3b" stroke="#ff6b9d" stroke-width="2"/>
+                  <circle cx="33" cy="39" r="3" fill="#fff"/><circle cx="47" cy="39" r="3" fill="#fff"/><circle cx="33.5" cy="39" r="1.5" fill="#12050a"/><circle cx="47.5" cy="39" r="1.5" fill="#12050a"/>
+                  <path d="M35,47 Q40,51 45,47" stroke="#ffe5ec" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                </svg>
+              </div>
+              <div class="podium-shadow"></div>
+              <div class="pedestal pedestal-2"><div class="rank-medal">🥈</div><div class="podium-name" id="nameRank2">-</div><div class="podium-score" id="scoreRank2">۰ امتیاز</div></div>
+            </div>
+
+            <div class="podium-col">
+              <div class="char-stage" id="podium1Anchor"><span class="roam-status">👑 در حال جشن در صفحه!</span></div>
+              <div class="podium-shadow" style="opacity:0.25;"></div>
+              <div class="pedestal pedestal-1"><div class="rank-medal">🥇</div><div class="podium-name" id="nameRank1">-</div><div class="podium-score" id="scoreRank1">۰ امتیاز</div></div>
+            </div>
+
+            <div class="podium-col">
+              <div class="char-stage char-bob-3">
+                <svg viewBox="0 0 80 86" width="76" height="82">
+                  <line x1="33" y1="62" x2="31" y2="78" stroke="#ed1b76" stroke-width="6" stroke-linecap="round"/><line x1="47" y1="62" x2="49" y2="78" stroke="#ed1b76" stroke-width="6" stroke-linecap="round"/>
+                  <path d="M22,48 Q12,52 15,60" stroke="#ed1b76" stroke-width="5.5" stroke-linecap="round" fill="none"/><path d="M58,48 Q68,52 65,60" stroke="#ed1b76" stroke-width="5.5" stroke-linecap="round" fill="none"/>
+                  <rect x="24" y="42" width="32" height="24" rx="10" fill="#ed1b76"/><circle cx="40" cy="27" r="19" fill="#ed1b76"/>
+                  <rect x="24" y="13" width="32" height="28" rx="14" fill="#140c16" stroke="#ff66a8" stroke-width="1.5"/>
+                  <polygon points="40,19 32,33 48,33" fill="none" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/>
+                </svg>
+              </div>
+              <div class="podium-shadow"></div>
+              <div class="pedestal pedestal-3"><div class="rank-medal">🥉</div><div class="podium-name" id="nameRank3">-</div><div class="podium-score" id="scoreRank3">۰ امتیاز</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card leaderboard-card">
+        <div class="lb-header">
+          <div class="lb-title">📜 رتبه‌بندی کامل (رتبه ۴ تا آخر)</div>
+          <div class="lb-count" id="totalPlayersBadge">۰ شرکت‌کننده</div>
+        </div>
+        <input type="search" id="searchInput" class="search-box" placeholder="🔍 جستجوی نام بازیکن..." />
+        <div class="lb-list" id="leaderboardList"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="prize-overlay" id="prizeOverlay">
+    <div class="glass-card" style="max-width:375px; text-align:center;">
+      <div id="prize-medal" style="font-size:4.2rem; margin-bottom:6px;">🥇</div>
+      <h2 id="prize-title" style="color:var(--gold); font-size:1.4rem; margin-bottom:8px;">تبریک! نفر اول شدید!</h2>
+      <p style="font-size:0.86rem; color:#e2cfd6; line-height:1.75;">
+        برای دریافت جایزه، روی کد زیر بزنید تا کپی شود و آن را به آیدی زیر ارسال کنید:
+      </p>
+      <div class="code-copy-box" onclick="copyPrizeCode()">
+        <div class="prize-code-txt" id="prize-code-txt">—</div>
+        <div style="font-size:0.75rem; color:#9bf7ec; margin-top:5px;" id="copy-hint">📋 برای کپی کردن روی کد کلیک کنید</div>
+      </div>
+      <a href="#" id="claim-admin-link" target="_blank" rel="noopener" class="send-link-btn">📩 ارسال کد جایزه به آیدی ادمین</a>
+      <button class="btn-pink" onclick="confirmPrizeToResults()">تأیید و مشاهده جدول نتایج ←</button>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js?v=5"></script>
+  <script src="js/core.js?v=5"></script>
+  <script>
+    let currentState = null, autoPollTimer = null, cdStarted = false;
+    const bgmEl = document.getElementById('resultsBgm');
+    let bgmMuted = false, bgmStarted = false, restPlayers = [], roamerInitialized = false;
+
+    function esc(str) {
+      return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[m]);
+    }
+
+    function tryStartBgm() {
+      if (bgmStarted || bgmMuted) return;
+      bgmEl.volume = 0.55;
+      bgmEl.play().then(() => { bgmStarted = true; }).catch(() => {});
+    }
+    window.toggleBgm = () => {
+      bgmMuted = !bgmMuted; bgmEl.muted = bgmMuted;
+      if (!bgmMuted) tryStartBgm();
+      document.getElementById('bgm-btn').textContent = bgmMuted ? '🔇 بی‌صدا' : '🔊 موزیک';
+    };
+
+    function playCelebrationFanfare() {
+      try {
+        const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+        const ac = new AC(), now = ac.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5], times = [0, 0.1, 0.2, 0.32, 0.5, 0.64];
+        notes.forEach((f, i) => {
+          const o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f, now + times[i]);
+          g.gain.setValueAtTime(0.11, now + times[i]); g.gain.exponentialRampToValueAtTime(0.001, now + times[i] + 0.35);
+          o.connect(g); g.connect(ac.destination); o.start(now + times[i]); o.stop(now + times[i] + 0.36);
+        });
+      } catch (e) {}
+    }
+
+    window.copyPrizeCode = async () => {
+      const code = document.getElementById('prize-code-txt').textContent.trim();
+      try { await navigator.clipboard.writeText(code); }
+      catch (e) { const ta = document.createElement('textarea'); ta.value = code; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+      Core.playSound(760);
+      document.getElementById('copy-hint').textContent = '✅ کد با موفقیت کپی شد!';
+    };
+
+    window.openPrizeModal = () => {
+      tryStartBgm();
+      document.getElementById('prizeOverlay').classList.add('open');
+      playCelebrationFanfare();
+      if (window.burstResultsConfetti) window.burstResultsConfetti(window.innerWidth * 0.5, window.innerHeight * 0.35, 65);
+    };
+
+    window.confirmPrizeToResults = () => {
+      tryStartBgm(); Core.playSound(540);
+      sessionStorage.setItem('sy_prize_seen', '1');
+      document.getElementById('prizeOverlay').classList.remove('open');
+      document.getElementById('reopen-prize-btn').style.display = 'block';
+    };
+
+    function startFinalResultsUI(bData) {
+      document.body.classList.add('results-mode');
+      document.getElementById('live-board-view').style.display = 'none';
+      document.getElementById('countdown-view').style.display = 'none';
+      document.getElementById('final-results-view').style.display = 'block';
+
+      tryStartBgm();
+      document.addEventListener('pointerdown', tryStartBgm, { once: true });
+
+      const me = currentState && currentState.player;
+      const rows = bData.board || [];
+      const top1 = rows[0] || { username: '---', final_score: 0, played: false };
+      const top2 = rows[1] || { username: '---', final_score: 0, played: false };
+      const top3 = rows[2] || { username: '---', final_score: 0, played: false };
+
+      const fmtTop = (t) => t.played ? `${t.username}${(me && me.username === t.username) ? ' (شما)' : ''}` : '—';
+      const fmtSc = (t) => t.played ? `${Core.toFa(t.final_score)} امتیاز` : (t.username !== '---' ? 'شرکت نکرده' : '—');
+
+      document.getElementById('nameRank1').textContent = fmtTop(top1);
+      document.getElementById('scoreRank1').textContent = fmtSc(top1);
+      document.getElementById('nameRank2').textContent = fmtTop(top2);
+      document.getElementById('scoreRank2').textContent = fmtSc(top2);
+      document.getElementById('nameRank3').textContent = fmtTop(top3);
+      document.getElementById('scoreRank3').textContent = fmtSc(top3);
+      document.getElementById('totalPlayersBadge').textContent = `${Core.toFa(rows.length)} شرکت‌کننده`;
+
+      restPlayers = rows.slice(3);
+      renderRestList('');
+      document.getElementById('searchInput').oninput = (e) => renderRestList(e.target.value);
+
+      if (!roamerInitialized) {
+        roamerInitialized = true;
+        initResultsAnimations(top1.played ? top1.username : 'قهرمان یلدا');
+      }
+
+      if (bData.my_rank && bData.my_prize_code) {
+        const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
+        const titles = { 1: 'تبریک! شما نفر اول شدید!', 2: 'تبریک! شما نفر دوم شدید!', 3: 'تبریک! شما نفر سوم شدید!' };
+        document.getElementById('prize-medal').textContent = medals[bData.my_rank] || '🏆';
+        document.getElementById('prize-title').textContent = titles[bData.my_rank] || 'تبریک!';
+        document.getElementById('prize-code-txt').textContent = bData.my_prize_code;
+        const cfg = window.SQUID_CONFIG || {};
+        document.getElementById('claim-admin-link').href = cfg.PRIZE_CLAIM_URL || cfg.CHANNEL_URL || '#';
+
+        if (sessionStorage.getItem('sy_prize_seen') !== '1') openPrizeModal();
+        else document.getElementById('reopen-prize-btn').style.display = 'block';
+      }
+    }
+
+    function renderRestList(filterText) {
+      const lbList = document.getElementById('leaderboardList');
+      const me = currentState && currentState.player;
+      const q = filterText.trim().toLowerCase();
+      const filtered = restPlayers.filter(p => !q || p.username.toLowerCase().includes(q));
+      if (filtered.length === 0) { lbList.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:0.85rem;padding:18px;">موردی یافت نشد.</div>'; return; }
+
+      lbList.innerHTML = filtered.map(p => {
+        const isMe = me && me.username === p.username && me.player_number === p.player_number;
+        const badge = p.played ? `<span class="lb-badge badge-alive">بازی کرده ✓</span>` : `<span class="lb-badge badge-out">شرکت نکرده</span>`;
+        const scText = p.played ? Core.toFa(p.final_score) : '—';
+        return `
+          <div class="lb-row ${isMe ? 'is-me' : ''}">
+            <div class="lb-rank">${p.played ? Core.toFa(p.rank) : '—'}</div>
+            <div class="lb-info">
+              <div class="lb-name">${esc(p.username)} ${isMe ? '<span style="color:var(--gold);font-size:0.75rem;">(شما)</span>' : ''}</div>
+              <div class="lb-meta">بازیکن #${Core.toFa(String(p.player_number).padStart(3,'0'))}</div>
+            </div>
+            <div class="lb-score-wrap"><div class="lb-score">${scText}</div>${badge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function initResultsAnimations(top1Name) {
+      const canvas = document.getElementById('resultsCanvas'), ctx = canvas.getContext('2d');
+      let W = 0, H = 0;
+      const res = () => { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; };
+      window.addEventListener('resize', res); res();
+
+      const snow = Array.from({ length: 40 }, () => ({ x: Math.random()*W, y: Math.random()*H, r: 1.2 + Math.random()*2.3, vy: 18 + Math.random()*30, vx: (Math.random()-0.5)*16, a: 0.25 + Math.random()*0.5 }));
+      const embers = Array.from({ length: 22 }, () => ({ x: Math.random()*W, y: Math.random()*H, r: 1.5 + Math.random()*2.4, vy: -(20 + Math.random()*35), c: Math.random()>0.4?'#ed1b76':'#f5b942', a: 0.35 + Math.random()*0.45 }));
+      const confetti = [];
+
+      window.burstResultsConfetti = (x, y, count = 26) => {
+        const cols = ['#ed1b76', '#f5b942', '#00a896', '#ffffff', '#ff4757'];
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random()*Math.PI*2, spd = 90 + Math.random()*240;
+          confetti.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 130, size: 4 + Math.random()*5, color: cols[i % cols.length], rot: Math.random()*6, vRot: (Math.random()-0.5)*12, alpha: 1 });
         }
+      };
+      setTimeout(() => window.burstResultsConfetti(W * 0.5, 180, 50), 300);
 
-        function renderBoardRows(boardData) {
-            const listEl = document.getElementById('board-list');
-            const pendingEl = document.getElementById('pending-info');
-            const me = currentState && currentState.player;
+      const roamer = document.getElementById('roamingWinner'), sprite = document.getElementById('winnerSprite');
+      const bubble = document.getElementById('winnerBubble'), anchor = document.getElementById('podium1Anchor');
+      const phrases = [`هورا! ${top1Name} اول شد! 🍉`, 'قهرمان اسکویید یلدا! 👑', 'بزن قدش! 🎉🔥', 'یلداتون مبارک! ❄️'];
 
-            if (boardData.results_ready) {
-                document.getElementById('board-status-label').textContent = 'پایان فینال';
-                document.getElementById('board-heading').textContent = '🏆 جدول نتایج نهایی شب یلدا';
-                document.getElementById('mini-cd-wrap').style.display = 'none';
-                pendingEl.innerHTML = 'فینال به پایان رسید! (صفحه کامل دریافت جایزه در مرحله بعد اضافه می‌شود)';
-            } else {
-                const pCount = boardData.pending_count || 0;
-                pendingEl.innerHTML = pCount > 0
-                    ? `⏳ هنوز <strong>${Core.toFa(pCount)} فینالیست</strong> بازی خود را انجام نداده‌اند. لیست هر ۱۰ ثانیه خودکار آپدیت می‌شود.`
-                    : 'همه فینالیست‌ها بازی کردند!';
-            }
+      const rect0 = anchor.getBoundingClientRect();
+      let wx = rect0.width ? Math.max(20, rect0.left + rect0.width/2 - 39) : (W/2 - 39);
+      let wy = rect0.height ? Math.max(70, rect0.top + rect0.height - 84) : 180;
+      let targetX = wx, targetY = wy, facing = 1, mode = 'INTRO', modeTimer = 1.1;
+      let jSX = wx, jSY = wy, jEX = wx, jEY = wy, jP = 0, jD = 0.7;
 
-            const rows = boardData.board || [];
-            if (rows.length === 0) {
-                listEl.innerHTML = `
-                    <div style="text-align:center; padding:28px 14px; color:var(--muted); font-size:0.88rem; background:rgba(0,0,0,0.3); border-radius:14px;">
-                        هنوز هیچ فینالیستی بازی ۶۰ ثانیه‌ای خود را تمام نکرده است.<br>به محض ثبت اولین امتیاز، اینجا نمایش داده می‌شود! 🐹
-                    </div>
-                `;
-                return;
-            }
+      const showBubble = (txt, dur = 2000) => {
+        bubble.textContent = txt || phrases[Math.floor(Math.random()*phrases.length)];
+        bubble.classList.add('show'); clearTimeout(bubble._t);
+        bubble._t = setTimeout(() => bubble.classList.remove('show'), dur);
+      };
 
-            listEl.innerHTML = rows.map(item => {
-                const isMe = me && me.username === item.username && me.player_number === item.player_number;
-                const played = item.played;
-                const r = item.rank;
-
-                let rankIcon = played ? `#${Core.toFa(r)}` : '—';
-                let rankCls = '';
-                if (played && r === 1) { rankIcon = '🥇'; rankCls = 'rank-1'; }
-                else if (played && r === 2) { rankIcon = '🥈'; rankCls = 'rank-2'; }
-                else if (played && r === 3) { rankIcon = '🥉'; rankCls = 'rank-3'; }
-
-                const rightScore = played
-                    ? `<div class="score-pill">🪙 ${Core.toFa(item.final_score)}</div>`
-                    : `<div style="font-size:0.78rem; color:#ff6b8b; font-weight:bold;">شرکت نکرده</div>`;
-
-                return `
-                    <div class="board-row ${rankCls} ${isMe ? 'is-me' : ''}">
-                        <div class="row-right">
-                            <div class="rank-badge">${rankIcon}</div>
-                            <div>
-                                <div class="p-name-txt">
-                                    ${isMe ? '<span class="me-tag">شما</span>' : ''}${esc(item.username)}
-                                </div>
-                                <div class="p-num-sub">بازیکن #${Core.toFa(String(item.player_number).padStart(3, '0'))}</div>
-                            </div>
-                        </div>
-                        ${rightScore}
-                    </div>
-                `;
-            }).join('');
+      const pickNext = () => {
+        const nx = 16 + Math.random()*Math.max(20, W - 110), ny = 64 + Math.random()*Math.max(40, H - 170);
+        facing = nx >= wx ? 1 : -1;
+        if (Math.random() < 0.52) {
+          mode = 'JUMP'; jSX = wx; jSY = wy; jEX = nx; jEY = ny; jP = 0; jD = 0.65 + Math.random()*0.25;
+          roamer.classList.remove('walking'); roamer.classList.add('cheering');
+        } else {
+          mode = 'WALK'; targetX = nx; targetY = ny; roamer.classList.add('walking', 'cheering');
         }
+      };
 
-        window.refreshLiveBoard = async (manual = false) => {
-            const btn = document.getElementById('refresh-board-btn');
-            if (manual) {
-                Core.playSound(560);
-                btn.disabled = true; btn.textContent = '...';
-            }
-            const bData = await Core.getFinaleBoard();
-            if (manual) {
-                btn.disabled = false; btn.textContent = '🔄 بروزرسانی';
-            }
-            if (!bData) return;
+      roamer.addEventListener('pointerdown', (e) => {
+        e.stopPropagation(); tryStartBgm();
+        window.burstResultsConfetti(wx + 39, wy + 40, 30);
+        showBubble('یوهوو! دمت گرم! 🎉🍉', 1800);
+        mode = 'JUMP'; jSX = wx; jSY = wy;
+        jEX = Math.min(Math.max(20, wx + (Math.random()-0.5)*160), W - 95);
+        jEY = Math.min(Math.max(75, wy + (Math.random()-0.5)*140), H - 110);
+        facing = jEX >= wx ? 1 : -1; jP = 0; jD = 0.72;
+        roamer.classList.remove('walking'); roamer.classList.add('cheering');
+      });
+      showBubble(`قهرمان: ${top1Name} 👑`, 2400);
 
-            renderBoardRows(bData);
+      let lastTime = performance.now();
+      (function tick(now) {
+        const dt = Math.min((now - lastTime)/1000, 0.05); lastTime = now;
+        ctx.clearRect(0, 0, W, H);
+        for (const s of snow) { s.y+=s.vy*dt; s.x+=s.vx*dt; if(s.y>H+10){s.y=-10;s.x=Math.random()*W;} if(s.x<0)s.x=W; if(s.x>W)s.x=0; ctx.fillStyle=`rgba(255,245,250,${s.a})`; ctx.beginPath(); ctx.arc(s.x,s.y,s.r,0,Math.PI*2); ctx.fill(); }
+        for (const em of embers) { em.y+=em.vy*dt; em.x+=Math.sin(now*0.002+em.y*0.02)*12*dt; if(em.y<-10){em.y=H+10;em.x=Math.random()*W;} ctx.save(); ctx.globalAlpha=em.a; ctx.fillStyle=em.c; ctx.beginPath(); ctx.arc(em.x,em.y,em.r,0,Math.PI*2); ctx.fill(); ctx.restore(); }
+        for (let i=confetti.length-1; i>=0; i--) {
+          const c=confetti[i]; c.vy+=420*dt; c.x+=c.vx*dt; c.y+=c.vy*dt; c.rot+=c.vRot*dt; c.alpha-=dt*0.85;
+          if(c.alpha<=0){confetti.splice(i,1);continue;}
+          ctx.save(); ctx.globalAlpha=c.alpha; ctx.translate(c.x,c.y); ctx.rotate(c.rot); ctx.fillStyle=c.color; ctx.fillRect(-c.size/2,-c.size/2,c.size,c.size*0.6); ctx.restore();
+        }
+        let offY = 0, tilt = 0, scaleY = 1;
+        if (mode === 'INTRO') { modeTimer -= dt; offY = -Math.abs(Math.sin(now*0.012))*18; if (modeTimer <= 0) { window.burstResultsConfetti(wx+39, wy+50, 20); pickNext(); } }
+        else if (mode === 'WALK') {
+          const dx = targetX - wx, dy = targetY - wy, d = Math.hypot(dx, dy);
+          if (d < 6) { mode = 'CHEER'; modeTimer = 0.8 + Math.random()*0.9; roamer.classList.remove('walking'); if (Math.random()<0.6) showBubble(); }
+          else { wx += (dx/d)*135*dt; wy += (dy/d)*135*dt; offY = -Math.abs(Math.sin(now*0.02))*7; tilt = Math.sin(now*0.02)*5; }
+        } else if (mode === 'JUMP') {
+          jP += dt / jD;
+          if (jP >= 1) { wx = jEX; wy = jEY; mode = 'CHEER'; modeTimer = 0.7 + Math.random()*0.8; window.burstResultsConfetti(wx+39, wy+75, 16); if (Math.random()<0.65) showBubble(); }
+          else { wx = jSX + (jEX - jSX)*jP; wy = jSY + (jEY - jSY)*jP; offY = -Math.sin(jP*Math.PI)*95; tilt = facing*(jP-0.5)*26; scaleY = 1.08; }
+        } else { modeTimer -= dt; offY = -Math.abs(Math.sin(now*0.015))*16; if (modeTimer <= 0) pickNext(); }
+        roamer.style.transform = `translate3d(${wx}px, ${wy + offY}px, 0)`;
+        sprite.style.transform = `scaleX(${facing}) scaleY(${scaleY}) rotate(${tilt}deg)`;
+        requestAnimationFrame(tick);
+      })(performance.now());
+    }
 
-            if (!cdStarted && !bData.results_ready) {
-                cdStarted = true;
-                Core.startServerCountdown(
-                    document.getElementById('finale-end-cd'),
-                    bData.server_now,
-                    bData.day4_end,
-                    () => location.reload()
-                );
-            }
+    function renderLiveRows(bData) {
+      const listEl = document.getElementById('live-list');
+      const pCount = bData.pending_count || 0;
+      document.getElementById('pending-info').innerHTML = pCount > 0
+        ? `⏳ هنوز <strong>${Core.toFa(pCount)} فینالیست</strong> بازی خود را انجام نداده‌اند. لیست هر ۱۰ ثانیه خودکار آپدیت می‌شود.`
+        : 'همه فینالیست‌ها بازی کردند!';
 
-            if (bData.results_ready && autoPollTimer) {
-                clearInterval(autoPollTimer);
-                autoPollTimer = null;
-            }
-        };
+      const rows = bData.board || [];
+      const me = currentState && currentState.player;
+      if (rows.length === 0) { listEl.innerHTML = `<div style="text-align:center; padding:24px 12px; color:var(--muted); font-size:0.86rem;">هنوز فینالیستی بازی خود را تمام نکرده است! 🗡️</div>`; return; }
 
-        (async () => {
-            Core.initChannelBubble();
-            const state = await Core.fetchState();
-            if (!state) return;
-            currentState = state;
+      listEl.innerHTML = rows.map(item => {
+        const isMe = me && me.username === item.username && me.player_number === item.player_number;
+        const r = item.rank, medal = r === 1 ? '🥇' : r === 2 ? '🥈' : r === 3 ? '🥉' : `#${Core.toFa(r)}`;
+        return `
+          <div class="lb-row ${isMe ? 'is-me' : ''}">
+            <div class="lb-rank">${medal}</div>
+            <div class="lb-info">
+              <div class="lb-name">${isMe ? '<span class="me-tag">شما</span>' : ''}${esc(item.username)}</div>
+              <div class="lb-meta">بازیکن #${Core.toFa(String(item.player_number).padStart(3,'0'))}</div>
+            </div>
+            <div class="lb-score-wrap"><div class="lb-score" style="color:var(--gold);">🪙 ${Core.toFa(item.final_score)}</div></div>
+          </div>
+        `;
+      }).join('');
+    }
 
-            // اگر بازیکن هنوز ثبت‌نام نکرده و هنوز فینال هم شروع نشده، برگردد صفحه ثبت‌نام
-            if (!state.player && !state.scoreboard_live && !state.results_ready) {
-                Core.go('index.html');
-                return;
-            }
-            // اگر بازیکن ثبت‌نام کرده و در حال حاضر مجوز بازی دارد، برود اتاق درها
-            if (state.player && !Core.shouldShowCountdownOnly(state)) {
-                Core.go('doors.html');
-                return;
-            }
+    window.refreshLiveBoard = async (manual = false) => {
+      const btn = document.getElementById('refresh-board-btn');
+      if (manual) { Core.playSound(560); btn.disabled = true; btn.textContent = '...'; }
+      const bData = await Core.getFinaleBoard();
+      if (manual) { btn.disabled = false; btn.textContent = '🔄 بروزرسانی'; }
+      if (!bData || bData.error) return;
 
-            document.getElementById('loading-box').style.display = 'none';
+      if (bData.results_ready) {
+        if (autoPollTimer) { clearInterval(autoPollTimer); autoPollTimer = null; }
+        startFinalResultsUI(bData);
+        return;
+      }
 
-            // حالت امتیازات زنده (یا نتایج)
-            if (state.scoreboard_live || state.results_ready) {
-                document.getElementById('live-board-view').style.display = 'block';
-                await refreshLiveBoard(false);
-                if (!state.results_ready) {
-                    autoPollTimer = setInterval(() => refreshLiveBoard(false), 10000);
-                }
-                return;
-            }
+      renderLiveRows(bData);
+      if (!cdStarted) {
+        cdStarted = true;
+        Core.startServerCountdown(document.getElementById('finale-end-cd'), bData.server_now, bData.day4_end, () => location.reload());
+      }
+    };
 
-            // حالت شمارش معکوس قبل از ساعت ۸ شب یلدا
-            document.getElementById('countdown-view').style.display = 'block';
-            const p = state.player;
-            const titleEl = document.getElementById('cd-title');
-            const descEl = document.getElementById('cd-desc');
-            const iconEl = document.getElementById('status-icon');
+    (async () => {
+      Core.initChannelBubble();
+      const state = await Core.fetchState();
+      if (!state) return;
+      currentState = state;
 
-            if (p && p.has_final_key) {
-                iconEl.textContent = '🔑';
-                titleEl.textContent = 'کلید فینال در دستان شماست!';
-                descEl.textContent = `${p.username} عزیز، درِ فینال شب یلدا رأس ساعت ۲۰:۰۰ باز می‌شود:`;
-            } else {
-                iconEl.textContent = '⏳';
-                titleEl.textContent = 'شمارش معکوس تا چالش بعدی';
-                descEl.textContent = 'شانس امروز مصرف شده یا هنوز در باز نشده است. زمان باقی‌مانده تا باز شدن درِ بعدی:';
-            }
+      if (!state.player && !state.scoreboard_live && !state.results_ready) { Core.go('index.html'); return; }
+      if (state.player && !Core.shouldShowCountdownOnly(state)) { Core.go('doors.html'); return; }
 
-            const target = Core.getCountdownTarget(state);
-            Core.startServerCountdown(document.getElementById('cd-timer'), state.server_now, target, () => {
-                location.reload();
-            });
-            Core.renderWinners(document.getElementById('winners-list'), state.winners);
-        })();
-    </script>
+      document.getElementById('loading-box').style.display = 'none';
+
+      if (state.results_ready) {
+        const bData = await Core.getFinaleBoard();
+        if (bData && !bData.error) startFinalResultsUI(bData);
+        return;
+      }
+
+      if (state.scoreboard_live) {
+        document.getElementById('live-board-view').style.display = 'block';
+        await refreshLiveBoard(false);
+        autoPollTimer = setInterval(() => refreshLiveBoard(false), 10000);
+        return;
+      }
+
+      document.getElementById('countdown-view').style.display = 'block';
+      const p = state.player;
+      if (p && p.has_final_key) {
+        document.getElementById('status-icon').textContent = '🔑';
+        document.getElementById('cd-title').textContent = 'کلید فینال در دستان شماست!';
+        document.getElementById('cd-desc').textContent = `${p.username} عزیز، درِ فینال امروز از ساعت ۱۴:۰۰ تا ۲۴:۰۰ باز می‌شود:`;
+      } else {
+        document.getElementById('status-icon').textContent = '⏳';
+        document.getElementById('cd-title').textContent = 'شمارش معکوس تا چالش بعدی';
+        document.getElementById('cd-desc').textContent = 'شانس امروز مصرف شده یا هنوز در باز نشده است. زمان باقی‌مانده تا باز شدن درِ بعدی:';
+      }
+      Core.startServerCountdown(document.getElementById('cd-timer'), state.server_now, Core.getCountdownTarget(state), () => location.reload());
+      Core.renderWinners(document.getElementById('winners-list'), state.winners);
+    })();
+  </script>
 </body>
 </html>
