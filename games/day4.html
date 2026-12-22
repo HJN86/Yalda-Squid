@@ -3,268 +3,676 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>فینال شب یلدا: همستر کامبت | SQUID YALDA</title>
-  <link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet">
+  <title>فینال شب یلدا: استاد چاقو | SQUID YALDA</title>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800;900&display=swap" rel="stylesheet">
   <style>
-    :root {
-      --bg-black: #000000;
-      --bg-panel: #1c1f24;
-      --bg-card: #272a2f;
-      --gold: #f3ba2f;
-      --gold-light: #ffe07d;
-      --text-muted: #8b8e93;
-    }
-
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      background: #000; color: #fff; font-family: 'Vazirmatn', system-ui, sans-serif;
-      display: flex; justify-content: center; align-items: center; touch-action: manipulation;
-    }
+    :root { --bg1: #131126; --bg2: #24193d; --accent: #ff9f1c; --accent2: #ff3366; --text: #ffffff; --muted: #b8b5d0; --border: rgba(255,255,255,0.14); }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    html, body { width: 100%; height: 100%; overflow: hidden; background: var(--bg1); color: var(--text); font-family: 'Vazirmatn', Tahoma, system-ui, sans-serif; touch-action: manipulation; }
     #bgCanvas, .vignette { display: none !important; }
+    #gameContainer { position: relative; width: 100%; height: 100%; max-width: 520px; margin: 0 auto; overflow: hidden; background: radial-gradient(circle at 50% 35%, var(--bg2), var(--bg1) 75%); box-shadow: 0 0 50px rgba(0,0,0,0.6); }
+    canvas { display: block; width: 100%; height: 100%; touch-action: none; }
 
-    #app {
-      position: relative; width: 100%; height: 100dvh; max-width: 440px;
-      background: var(--bg-black); display: flex; flex-direction: column; overflow: hidden;
-    }
+    .hud { position: absolute; top: env(safe-area-inset-top, 12px); left: 0; right: 0; padding: 14px 18px 0; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
+    .hud-group { display: flex; align-items: center; gap: 8px; pointer-events: auto; }
+    .pill { background: rgba(15,13,30,0.65); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border: 1px solid var(--border); border-radius: 999px; padding: 6px 13px; display: flex; align-items: center; gap: 6px; font-weight: 800; font-size: 13px; }
+    .icon-btn { width: 38px; height: 38px; border-radius: 50%; background: rgba(15,13,30,0.65); border: 1px solid var(--border); color: #fff; font-size: 17px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 
-    .top-header { padding: calc(env(safe-area-inset-top, 8px) + 8px) 16px 10px; display: flex; align-items: center; justify-content: space-between; z-index: 5; }
-    .ceo-badge { display: flex; align-items: center; gap: 9px; font-size: 13px; font-weight: 800; }
-    .ceo-avatar { width: 34px; height: 34px; border-radius: 10px; background: var(--bg-card); display: flex; align-items: center; justify-content: center; border: 1px solid rgba(255,255,255,0.1); font-size: 20px; }
-    .header-actions { display: flex; align-items: center; gap: 8px; }
-    .chip-badge { background: var(--bg-card); border: 1px solid rgba(243,186,47,0.35); color: var(--gold-light); border-radius: 12px; padding: 6px 11px; font-size: 12px; font-weight: 800; }
-    .chip-btn { background: var(--bg-card); border: 1px solid rgba(255,255,255,0.1); color: #fff; border-radius: 12px; padding: 6px 10px; font-family: inherit; font-size: 14px; cursor: pointer; }
+    .score-center { position: absolute; top: calc(env(safe-area-inset-top, 12px) + 52px); left: 50%; transform: translateX(-50%); text-align: center; pointer-events: none; z-index: 9; }
+    .score-val { font-size: 44px; font-weight: 900; line-height: 1; text-shadow: 0 4px 16px rgba(0,0,0,0.45); }
+    .stage-badge { display: inline-block; margin-top: 4px; padding: 3px 12px; border-radius: 999px; font-size: 12px; font-weight: 800; background: rgba(255,255,255,0.1); color: var(--muted); }
+    .combo-toast { margin-top: 6px; font-size: 15px; font-weight: 900; color: #ffd166; opacity: 0; transform: scale(0.8); transition: all 0.2s; }
+    .combo-toast.active { opacity: 1; transform: scale(1); }
 
-    .main-sheet {
-      flex: 1; background: var(--bg-panel); border-top-left-radius: 38px; border-top-right-radius: 38px;
-      border-top: 2px solid var(--gold); box-shadow: 0 -16px 42px rgba(243,186,47,0.34);
-      padding: 16px 16px calc(env(safe-area-inset-bottom, 8px) + 14px);
-      display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden;
-    }
+    #knifeRack { position: absolute; bottom: calc(env(safe-area-inset-bottom, 16px) + 22px); left: 18px; display: flex; flex-direction: column-reverse; gap: 6px; pointer-events: none; z-index: 9; }
+    .rack-knife { width: 28px; height: 7px; border-radius: 3px; background: linear-gradient(90deg, #8d99ae 0%, #edf2f4 45%, #ff9f1c 46%, #d97706 100%); transition: all 0.2s; }
+    .rack-knife.used { opacity: 0.2; transform: translateX(-8px) scale(0.85); background: #6c757d; }
 
-    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .stat-card { background: var(--bg-card); border-radius: 14px; padding: 8px 6px; text-align: center; border: 1px solid rgba(255,255,255,0.04); }
-    .stat-title { font-size: 10px; font-weight: 700; margin-bottom: 3px; }
-    .t-orange { color: #f79841; } .t-purple { color: #ed1b76; } .t-green { color: #68d886; }
-    .stat-val { font-size: 14px; font-weight: 900; display: flex; align-items: center; justify-content: center; gap: 4px; direction: ltr; }
-    .stat-val.timer-urgent { color: #ff4d4f; animation: pulseUrgent 0.55s infinite alternate; }
-    @keyframes pulseUrgent { from { transform: scale(1); } to { transform: scale(1.08); } }
+    .overlay { position: absolute; inset: 0; background: rgba(12,10,26,0.86); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); z-index: 30; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; opacity: 0; pointer-events: none; transition: opacity 0.28s ease; }
+    .overlay.visible { opacity: 1; pointer-events: auto; }
+    .card { width: 100%; max-width: 390px; background: linear-gradient(180deg, rgba(255,255,255,0.1), rgba(255,255,255,0.04)); border: 1px solid var(--border); border-radius: 28px; padding: 26px 22px; text-align: center; position: relative; overflow: hidden; }
+    .btn { width: 100%; border: none; border-radius: 16px; padding: 14px 20px; font-family: inherit; font-size: 15.5px; font-weight: 800; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn:active { transform: scale(0.96); } .btn:disabled { opacity: 0.5; }
+    .btn-primary { background: linear-gradient(135deg, #ff9f1c, #ff3366); box-shadow: 0 10px 25px rgba(255,51,102,0.38); }
+    .btn-secondary { background: rgba(255,255,255,0.1); border: 1px solid var(--border); margin-top: 10px; }
+    .btn-row { display: flex; gap: 10px; margin-top: 12px; }
 
-    .mini-coin { width: 17px; height: 17px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff1a8, #f3ba2f 60%, #b87d0b); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; color: #7c4d00; font-weight: 900; }
+    .slide-viewport { width: 100%; overflow: hidden; margin: 10px 0 18px; }
+    .slides-track { display: flex; direction: ltr; transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1); }
+    .slide-item { min-width: 100%; direction: rtl; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; }
+    .slide-illustration { width: 138px; height: 138px; border-radius: 26px; background: radial-gradient(circle, rgba(255,159,28,0.18), rgba(255,255,255,0.03)); border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center; margin-bottom: 16px; }
+    .slide-title { font-size: 19px; font-weight: 900; margin-bottom: 8px; color: #fff; }
+    .slide-desc { font-size: 13.5px; line-height: 1.75; color: var(--muted); min-height: 75px; }
+    .dots { display: flex; justify-content: center; gap: 8px; margin-bottom: 18px; direction: ltr; }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.25); transition: all 0.25s; }
+    .dot.active { width: 24px; background: var(--accent); }
+    .skip-btn { position: absolute; top: 16px; left: 16px; background: rgba(255,255,255,0.08); border: none; color: var(--muted); font-family: inherit; font-size: 12px; font-weight: 700; padding: 6px 12px; border-radius: 999px; cursor: pointer; }
 
-    .balance-wrap { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 12px 0 6px; direction: ltr; }
-    .big-coin-icon { width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle at 30% 30%, #fff4b8, #f3ba2f 62%, #b57709); border: 2px solid #ffe07d; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; color: #825100; box-shadow: 0 4px 16px rgba(243,186,47,0.38); }
-    #balance-display { font-size: 40px; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+    .anim-spin { animation: spinSlow 6s linear infinite; } .anim-tap { animation: tapBounce 1.4s ease-in-out infinite; } .anim-float { animation: floatY 2.2s ease-in-out infinite; }
+    @keyframes spinSlow { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+    @keyframes tapBounce { 0%, 100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-14px) scale(0.95); } }
+    @keyframes floatY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
 
-    .league-box { margin: 4px 0 8px; }
-    .league-header { display: flex; justify-content: space-between; align-items: center; font-size: 12px; font-weight: 700; margin-bottom: 6px; }
-    .league-name { display: flex; align-items: center; gap: 5px; }
-    .league-level { color: var(--text-muted); direction: ltr; }
-    .progress-track { width: 100%; height: 10px; background: var(--bg-card); border: 1px solid rgba(255,255,255,0.08); border-radius: 999px; overflow: hidden; }
-    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #9cf087, #cf7af2, #6f75f7); border-radius: 999px; transition: width 0.16s ease-out; }
-
-    .tap-stage { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; min-height: 260px; }
-    .tap-hint-pill { position: absolute; top: 6px; background: rgba(243,186,47,0.16); border: 1px solid rgba(243,186,47,0.5); color: var(--gold-light); font-size: 12px; font-weight: 800; padding: 4px 14px; border-radius: 999px; pointer-events: none; transition: opacity 0.2s; z-index: 15; }
-    .tap-hint-pill.hidden { opacity: 0; }
-    .warn-pill { position: absolute; bottom: 8px; background: rgba(255, 45, 85, 0.9); color: #fff; font-size: 12px; font-weight: 800; padding: 5px 14px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.2s; z-index: 26; }
-    .warn-pill.show { opacity: 1; }
-
-    .levelup-toast { position: absolute; top: 8px; background: linear-gradient(135deg, #f3ba2f, #f97316); color: #1c1000; font-size: 13px; font-weight: 900; padding: 5px 16px; border-radius: 999px; pointer-events: none; opacity: 0; transform: scale(0.75); transition: all 0.25s; z-index: 25; }
-    .levelup-toast.show { opacity: 1; transform: scale(1); }
-
-    .coin-perspective { perspective: 900px; display: flex; align-items: center; justify-content: center; }
-    #hamster-coin {
-      width: min(74vw, 295px); height: min(74vw, 295px); border-radius: 50%;
-      background: radial-gradient(circle at 50% 45%, #3d489e 0%, #24296e 62%, #131645 100%);
-      padding: 10px; position: relative; cursor: pointer; touch-action: none;
-      box-shadow: 0 0 0 4px #c78b18, 0 0 0 11px #f3ba2f, 0 0 0 14px #9e6a08, 0 16px 45px rgba(0,0,0,0.75);
-      transition: transform 0.06s ease-out; display: flex; align-items: center; justify-content: center; overflow: hidden;
-    }
-    #hamster-coin.rich-glow {
-      background: radial-gradient(circle at 50% 45%, #5b3da8 0%, #2d1b69 62%, #170d3b 100%);
-      box-shadow: 0 0 0 4px #ffe07d, 0 0 0 12px #f3ba2f, 0 0 0 16px #b87400, 0 0 70px rgba(243,186,47,0.55);
-    }
-    #hamster-svg { width: 92%; height: 92%; pointer-events: none; }
-
-    .float-num { position: absolute; font-size: 26px; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,0.75), 0 0 10px rgba(243,186,47,0.7); pointer-events: none; z-index: 20; direction: ltr; animation: floatUp 0.7s ease forwards; }
-    @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%,-20%) scale(0.85); } 25% { opacity: 1; transform: translate(-50%,-65%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%,-170%) scale(0.95); } }
-
-    .modal-overlay {
-      position: absolute; inset: 0; background: rgba(0, 0, 0, 0.88);
-      backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
-      display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 40;
-    }
-    .modal-overlay.hidden { display: none; }
-    .modal-card {
-      width: 100%; max-width: 370px; background: var(--bg-panel);
-      border: 1.5px solid rgba(243, 186, 47, 0.5); border-radius: 26px;
-      padding: 24px 18px; box-shadow: 0 20px 55px rgba(0,0,0,0.85); text-align: center;
-    }
-    .modal-title { font-size: 20px; font-weight: 900; margin-bottom: 8px; color: var(--gold-light); }
-    .modal-sub { font-size: 13px; color: #cbd5e1; line-height: 1.75; margin-bottom: 16px; }
-    .primary-btn {
-      width: 100%; padding: 14px; border: none; border-radius: 16px;
-      background: linear-gradient(135deg, #ed1b76, #9e0b31); color: #fff;
-      font-family: inherit; font-size: 15.5px; font-weight: 900; cursor: pointer;
-    }
-    .primary-btn:disabled { opacity: 0.5; }
-
-    .tut-slide { display: none; }
-    .tut-slide.active { display: block; }
-    .dots { display: flex; justify-content: center; gap: 7px; margin: 14px 0; }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,0.2); }
-    .dot.active { width: 22px; border-radius: 10px; background: var(--gold); }
-
-    .result-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 18px; }
-    .result-box { background: var(--bg-card); border-radius: 14px; padding: 10px; }
-    .result-lbl { font-size: 11px; color: var(--text-muted); }
-    .result-val { font-size: 20px; font-weight: 900; color: var(--gold-light); margin-top: 3px; direction: ltr; }
-    .evo { display: none; } .evo.on { display: inline; }
+    .game-logo { font-size: 28px; font-weight: 900; background: linear-gradient(135deg, #fff 20%, #ff9f1c 80%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 4px; }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+    .stat-box { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.08); border-radius: 16px; padding: 12px; }
+    .stat-label { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .stat-num { font-size: 21px; font-weight: 900; color: #fff; }
+    .shop-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; max-height: 290px; overflow-y: auto; padding: 2px; }
+    .knife-item { background: rgba(255,255,255,0.06); border: 2px solid transparent; border-radius: 16px; padding: 10px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .knife-item.selected { border-color: var(--accent); background: rgba(255,159,28,0.14); }
+    .knife-name { font-size: 11px; font-weight: 700; }
+    .knife-price { font-size: 11px; font-weight: 800; color: #ffd166; background: rgba(0,0,0,0.3); padding: 2px 8px; border-radius: 999px; }
+    .tap-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 16px) + 18px); left: 50%; transform: translateX(-50%); font-size: 13px; font-weight: 700; color: rgba(255,255,255,0.55); pointer-events: none; white-space: nowrap; }
   </style>
 </head>
 <body>
-  <div id="app">
-    <div class="top-header">
-      <div class="ceo-badge">
-        <div class="ceo-avatar" id="header-avatar">🐹</div>
-        <span id="header-title">Hamster CEO</span>
+  <div id="gameContainer">
+    <canvas id="gameCanvas"></canvas>
+
+    <div class="hud">
+      <div class="hud-group">
+        <div class="pill"><span>🍎</span><span id="hudApples">0</span></div>
+        <div class="pill"><span>🎯</span><span id="hudAttempt">۱ از ۲</span></div>
       </div>
-      <div class="header-actions">
-        <div class="chip-badge">👑 فینال یلدا</div>
-        <button class="chip-btn" id="sound-btn">🔊</button>
+      <div class="hud-group">
+        <button class="icon-btn" id="btnHelp" title="آموزش">❓</button>
+        <button class="icon-btn" id="btnSound" title="صدا">🔊</button>
       </div>
     </div>
 
-    <div class="main-sheet">
-      <div>
-        <div class="stats-row">
-          <div class="stat-card">
-            <div class="stat-title t-orange">درآمد هر ضربه</div>
-            <div class="stat-val"><span class="mini-coin">$</span><span>+1</span></div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-title t-purple">وضعیت فینال</div>
-            <div class="stat-val" style="font-size:12px; color:#ff88aa;">تک‌فرصت</div>
-          </div>
-          <div class="stat-card">
-            <div class="stat-title t-green">زمان باقی‌مانده</div>
-            <div class="stat-val" id="timer-display">01:00</div>
-          </div>
-        </div>
+    <div class="score-center" id="scoreCenter" style="display:none;">
+      <div class="score-val" id="hudScore">0</div>
+      <div class="stage-badge" id="hudStage">مرحله ۱</div>
+      <div class="combo-toast" id="comboToast">کمبو x2!</div>
+    </div>
 
-        <div class="balance-wrap">
-          <div class="big-coin-icon">$</div>
-          <div id="balance-display">0</div>
-        </div>
+    <div id="knifeRack"></div>
+    <div class="tap-hint" id="tapHint" style="display:none;">برای پرتاب، صفحه را لمس کنید</div>
 
-        <div class="league-box">
-          <div class="league-header">
-            <div class="league-name">
-              <span id="league-icon">🥉</span>
-              <span id="league-name">Bronze</span>
+    <div class="overlay visible" id="loadingOverlay">
+      <div class="card">
+        <div style="font-size:40px; margin-bottom:10px;">👑🗡️</div>
+        <h3 style="margin-bottom:8px; color:#ffd166;">فینال شب یلدا</h3>
+        <p style="font-size:13px; color:var(--muted);">در حال بررسی مجوز ورود... ⏳</p>
+      </div>
+    </div>
+
+    <div class="overlay" id="tutorialOverlay">
+      <div class="card">
+        <button class="skip-btn" id="btnSkipTutorial">رد کردن ✕</button>
+        <div class="slide-viewport" id="slideViewport">
+          <div class="slides-track" id="slidesTrack">
+            <div class="slide-item">
+              <div class="slide-illustration">
+                <svg width="105" height="105" viewBox="0 0 110 110">
+                  <g class="anim-spin" style="transform-origin: 55px 46px;"><circle cx="55" cy="46" r="28" fill="#8b5a2b" stroke="#5c3a21" stroke-width="5"/><circle cx="55" cy="46" r="19" fill="#c68b59"/><rect x="52" y="4" width="6" height="16" rx="2" fill="#ff9f1c"/></g>
+                  <g class="anim-tap"><polygon points="55,78 50,92 60,92" fill="#edf2f4"/><rect x="52" y="92" width="6" height="12" rx="2" fill="#ff9f1c"/></g>
+                </svg>
+              </div>
+              <div class="slide-title">در لحظه درست ضربه بزن!</div>
+              <div class="slide-desc">با لمس صفحه، چاقو را به سمت هدف چرخان پرتاب کنید. همه چاقوها را به چوب بزنید تا مرحله تمام شود؛ اما <strong>مواظب باشید به چاقوهای قبلی نخورید!</strong></div>
             </div>
-            <div class="league-level" id="league-level">Level 1/11</div>
-          </div>
-          <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
-        </div>
-      </div>
-
-      <div class="tap-stage" id="tap-stage">
-        <div class="tap-hint-pill" id="tap-hint">👆 با زدن اولین ضربه، ۶۰ ثانیه شروع می‌شود!</div>
-        <div class="levelup-toast" id="levelup-toast">🎉 ارتقا یافت!</div>
-        <div class="warn-pill" id="multi-warn">⚠️ فقط با یک انگشت ضربه بزنید!</div>
-
-        <div class="coin-perspective">
-          <div id="hamster-coin" role="button" aria-label="Tap Hamster">
-            <svg id="hamster-svg" viewBox="0 0 220 250" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <radialGradient id="furGrad" cx="45%" cy="35%" r="60%"><stop offset="0%" stop-color="#eab684"/><stop offset="65%" stop-color="#cc8d54"/><stop offset="100%" stop-color="#9e6231"/></radialGradient>
-                <radialGradient id="goldFurGrad" cx="45%" cy="35%" r="60%"><stop offset="0%" stop-color="#fff099"/><stop offset="65%" stop-color="#f3ba2f"/><stop offset="100%" stop-color="#b45309"/></radialGradient>
-                <radialGradient id="muzzleGrad" cx="50%" cy="40%" r="55%"><stop offset="0%" stop-color="#fff0e0"/><stop offset="100%" stop-color="#ecd0b4"/></radialGradient>
-                <linearGradient id="suitBlack" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2c303a"/><stop offset="100%" stop-color="#111318"/></linearGradient>
-                <linearGradient id="suitPurple" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#6d28d9"/><stop offset="100%" stop-color="#2e1065"/></linearGradient>
-                <linearGradient id="suitGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="50%" stop-color="#eab308"/><stop offset="100%" stop-color="#854d0e"/></linearGradient>
-                <linearGradient id="tieGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#ff4d4f"/><stop offset="100%" stop-color="#b91c1c"/></linearGradient>
-              </defs>
-              <g id="evo-cape" class="evo"><path d="M35 162 L14 245 L206 245 L185 162 Z" fill="#991b1b"/><path d="M35 162 Q110 176 185 162 L192 178 Q110 192 28 178 Z" fill="#f8fafc"/></g>
-              <g id="evo-sparkles" class="evo" font-size="18" font-weight="900"><text x="16" y="88" fill="#4ade80">💵</text><text x="180" y="92" fill="#4ade80">💵</text><text x="22" y="152" fill="#fde047">✨</text><text x="182" y="148" fill="#fde047">✨</text></g>
-              <circle cx="56" cy="64" r="24" fill="#b87943"/><circle cx="56" cy="65" r="14" fill="#f3a6b8"/>
-              <circle cx="164" cy="64" r="24" fill="#b87943"/><circle cx="164" cy="65" r="14" fill="#f3a6b8"/>
-              <path id="base-body" d="M48 242 C48 184, 70 164, 110 164 C150 164, 172 184, 172 242 Z" fill="url(#furGrad)"/><ellipse cx="110" cy="212" rx="34" ry="32" fill="#f4dcc4"/>
-              <g id="evo-shirt" class="evo"><path d="M50 242 C50 185, 72 165, 110 165 C148 165, 170 185, 170 242 Z" fill="#f8fafc"/><polygon points="103,172 117,172 114,184 106,184" fill="url(#tieGrad)"/><polygon points="106,184 114,184 118,224 110,234 102,224" fill="url(#tieGrad)"/></g>
-              <g id="evo-suit-black" class="evo"><path d="M44 245 C46 188, 70 167, 88 167 L110 226 L132 167 C150 167, 174 188, 176 245 Z" fill="url(#suitBlack)"/><circle cx="78" cy="196" r="4" fill="#f3ba2f"/></g>
-              <g id="evo-suit-purple" class="evo"><path d="M44 245 C46 188, 70 167, 88 167 L110 226 L132 167 C150 167, 174 188, 176 245 Z" fill="url(#suitPurple)"/><polygon points="78,188 84,196 78,204 72,196" fill="#38bdf8"/></g>
-              <g id="evo-suit-gold" class="evo"><path d="M44 245 C46 188, 70 167, 88 167 L110 226 L132 167 C150 167, 174 188, 176 245 Z" fill="url(#suitGold)"/></g>
-              <g id="evo-chain" class="evo"><path d="M74 172 Q110 218 146 172" stroke="#f3ba2f" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="110" cy="204" r="14" fill="#f3ba2f" stroke="#fef08a" stroke-width="2.5"/><text x="110" y="210" text-anchor="middle" font-size="16" font-weight="900" fill="#7c4d00">$</text></g>
-              <path id="head-shape" d="M40 120 C40 60, 180 60, 180 120 C186 152, 166 176, 110 176 C54 176, 34 152, 40 120 Z" fill="url(#furGrad)"/>
-              <ellipse cx="110" cy="142" rx="52" ry="32" fill="url(#muzzleGrad)"/><ellipse cx="64" cy="134" rx="11" ry="6.5" fill="#f2849e" opacity="0.55"/><ellipse cx="156" cy="134" rx="11" ry="6.5" fill="#f2849e" opacity="0.55"/>
-              <path d="M64 93 Q76 87 88 93" stroke="#6b3e1b" stroke-width="4" stroke-linecap="round" fill="none"/><path d="M132 93 Q144 87 156 93" stroke="#6b3e1b" stroke-width="4" stroke-linecap="round" fill="none"/>
-              <circle cx="77" cy="110" r="12.5" fill="#161822"/><circle cx="73" cy="105" r="4.2" fill="#fff"/><circle cx="143" cy="110" r="12.5" fill="#161822"/><circle cx="139" cy="105" r="4.2" fill="#fff"/>
-              <g id="evo-glasses" class="evo"><circle cx="77" cy="110" r="18" fill="rgba(186,230,253,0.2)" stroke="#f3ba2f" stroke-width="3.5"/><circle cx="143" cy="110" r="18" fill="rgba(186,230,253,0.2)" stroke="#f3ba2f" stroke-width="3.5"/><line x1="95" y1="109" x2="125" y2="109" stroke="#f3ba2f" stroke-width="3.5"/></g>
-              <g id="evo-shades" class="evo"><rect x="54" y="96" width="46" height="26" rx="8" fill="#0f172a" stroke="#f3ba2f" stroke-width="3"/><rect x="120" y="96" width="46" height="26" rx="8" fill="#0f172a" stroke="#f3ba2f" stroke-width="3"/><line x1="100" y1="106" x2="120" y2="106" stroke="#f3ba2f" stroke-width="4"/></g>
-              <path d="M101 124 Q110 120 119 124 Q115 134 110 134 Q105 134 101 124 Z" fill="#f47296"/><path d="M97 140 Q110 150 123 140" stroke="#6b3e1b" stroke-width="3" stroke-linecap="round" fill="none"/><rect x="106" y="144" width="8" height="6" rx="2" fill="#fff"/>
-              <g id="evo-crown" class="evo"><polygon points="74,64 66,30 92,46 110,18 128,46 154,30 146,64" fill="#fde047" stroke="#b45309" stroke-width="3" stroke-linejoin="round"/><rect x="74" y="58" width="72" height="10" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="2"/></g>
-              <ellipse cx="56" cy="218" rx="14" ry="11" fill="#d89d68"/><ellipse cx="164" cy="218" rx="14" ry="11" fill="#d89d68"/>
-              <rect id="evo-watch" class="evo" x="150" y="206" width="12" height="8" rx="3" fill="#fde047" stroke="#b45309" stroke-width="1.5"/>
-            </svg>
+            <div class="slide-item">
+              <div class="slide-illustration">
+                <svg width="105" height="105" viewBox="0 0 110 110">
+                  <g class="anim-float"><circle cx="55" cy="52" r="22" fill="#ff4757"/><path d="M55 30 Q62 20 70 25 Q62 33 55 30" fill="#2ed573"/></g>
+                  <text x="55" y="97" text-anchor="middle" fill="#ffd166" font-size="15" font-weight="900">COMBO x3 🔥</text>
+                </svg>
+              </div>
+              <div class="slide-title">سیب بچین و کمبو بزن!</div>
+              <div class="slide-desc">با زدن سیب‌های روی هدف سکه سیب بگیرید و امتیازتان را بالا ببرید. پرتاب‌های سریع و پشت‌سرهم <strong>حالت کمبو</strong> را فعال می‌کنند!</div>
+            </div>
+            <div class="slide-item">
+              <div class="slide-illustration">
+                <svg width="105" height="105" viewBox="0 0 110 110">
+                  <g class="anim-float" transform="translate(55, 18) rotate(25)">
+                    <polygon points="0,0 10,30 7,52 -7,52 -10,30" fill="#22d3ee"/><rect x="-13" y="51" width="26" height="6" rx="3" fill="#ec4899"/><rect x="-6" y="57" width="12" height="24" rx="4" fill="#1e1b4b"/>
+                  </g>
+                  <text x="80" y="88" font-size="18">🛒</text>
+                </svg>
+              </div>
+              <div class="slide-title">فروشگاه چاقو و چالش مراحل</div>
+              <div class="slide-desc">در مراحل بالاتر چوب جهت و سرعتش را تغییر می‌دهد! با سیب‌هایی که جمع کرده‌اید، بین ۲ دست می‌توانید <strong>چاقوهای جدید</strong> بخرید.</div>
+            </div>
+            <div class="slide-item">
+              <div class="slide-illustration"><div style="font-size:56px;">🏆🎯</div></div>
+              <div class="slide-title">قانون فینال: ۲ فرصت بازی!</div>
+              <div class="slide-desc">شما در فینال مجموعاً <strong>۲ بار فرصت بازی کردن</strong> دارید و از بین این ۲ دست، <strong>بالاترین امتیاز شما</strong> در جدول نتایج ثبت می‌شود. به ۳ نفر برتر جایزه تعلق می‌گیرد!</div>
+            </div>
           </div>
         </div>
+        <div class="dots" id="slideDots"><div class="dot active"></div><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+        <div class="btn-row">
+          <button class="btn btn-secondary" id="btnPrevSlide" style="width:38%; margin-top:0; display:none;">قبلی</button>
+          <button class="btn btn-primary" id="btnNextSlide">بعدی ◀</button>
+        </div>
       </div>
     </div>
 
-    <!-- مودال لودینگ -->
-    <div class="modal-overlay" id="loading-modal">
-      <div class="modal-card">
-        <div class="modal-title">👑 فینال شب یلدا</div>
-        <div class="modal-sub">در حال بررسی کلید و مجوز ورود به فینال... ⏳</div>
+    <div class="overlay" id="menuOverlay">
+      <div class="card">
+        <div style="font-size:44px; margin-bottom:4px;">🗡️</div>
+        <div class="game-logo">استاد چاقو (فینال)</div>
+        <div style="font-size:13px; color:var(--muted);">۲ فرصت دارید؛ بالاترین امتیاز ثبت می‌شود!</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">بهترین امتیاز شما</div><div class="stat-num" id="menuBestScore">۰</div></div>
+          <div class="stat-box"><div class="stat-label">فرصت باقی‌مانده</div><div class="stat-num" id="menuAttemptsLeft">۲</div></div>
+        </div>
+        <button class="btn btn-primary" id="btnPlay">شروع بازی ▶</button>
+        <button class="btn btn-secondary" id="btnOpenShop">فروشگاه چاقوها 🛒</button>
       </div>
     </div>
 
-    <!-- مودال اسلایدهای راهنما -->
-    <div class="modal-overlay hidden" id="tut-modal">
-      <div class="modal-card">
-        <div class="tut-slide active">
-          <div style="font-size:3rem; margin-bottom:8px;">🐹🏆</div>
-          <h3 class="modal-title">فینال بزرگ: همستر یلدا</h3>
-          <p class="modal-sub">به فینال خوش آمدید! به <strong>نفرات اول، دوم و سوم</strong> که بیشترین امتیاز را کسب کنند جایزه داده می‌شود.</p>
+    <div class="overlay" id="shopOverlay">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h3 style="font-size:18px; font-weight:900;">فروشگاه چاقوها</h3>
+          <div class="pill" style="padding:4px 10px;">🍎 <span id="shopApples">0</span></div>
         </div>
-        <div class="tut-slide">
-          <div style="font-size:3rem; margin-bottom:8px;">☝️🚫</div>
-          <h3 class="modal-title">قانون مهم ضدتقلب</h3>
-          <p class="modal-sub"><strong>لمس همزمان چند انگشت روی صفحه برای دریافت امتیاز چندبرابر غیرفعال است!</strong><br>لطفاً فقط با یک انگشت روی همستر ضربه بزنید.</p>
-        </div>
-        <div class="tut-slide">
-          <div style="font-size:3rem; margin-bottom:8px;">⏱️</div>
-          <h3 class="modal-title">فقط ۶۰ ثانیه فرصت دارید!</h3>
-          <p class="modal-sub">با اولین ضربه شما زمان ۶۰ ثانیه‌ای شروع می‌شود. پس از پایان زمان، امتیاز شما در جدول امتیازات ثبت می‌گردد.</p>
-        </div>
-        <div class="dots" id="tut-dots"><span class="dot active"></span><span class="dot"></span><span class="dot"></span></div>
-        <button class="primary-btn" id="tut-next-btn" onclick="nextTutSlide()">ادامه ←</button>
+        <div class="shop-grid" id="shopGrid"></div>
+        <button class="btn btn-primary" id="btnCloseShop">بازگشت</button>
       </div>
     </div>
 
-    <!-- مودال پایان ۶۰ ثانیه -->
-    <div class="modal-overlay hidden" id="result-modal">
-      <div class="modal-card">
-        <h3 class="modal-title">⏰ زمان ۱ دقیقه به پایان رسید!</h3>
-        <p class="modal-sub" id="save-status-msg">در حال ثبت امتیاز شما در سرور... ⏳</p>
-        <div class="result-grid">
-          <div class="result-box"><div class="result-lbl">امتیاز نهایی شما</div><div class="result-val" id="res-coins">0</div></div>
-          <div class="result-box"><div class="result-lbl">سرعت ضربه</div><div class="result-val" id="res-cps">0/s</div></div>
+    <div class="overlay" id="gameOverOverlay">
+      <div class="card">
+        <div style="font-size:24px; font-weight:900; color:#ff4757; margin-bottom:4px;" id="goTitle">برخورد کرد!</div>
+        <div style="font-size:13px; color:var(--muted);" id="goSub">در مرحله ۱ متوقف شدید</div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">امتیاز این دست</div><div class="stat-num" id="goScore">۰</div></div>
+          <div class="stat-box"><div class="stat-label">بالاترین امتیاز شما</div><div class="stat-num" id="goBest" style="color:#ffd166;">۰</div></div>
         </div>
-        <button class="primary-btn" id="go-board-btn" disabled onclick="Core.go('countdown.html')">مشاهده جدول امتیازات 🏆</button>
+        <div id="saveMsg" style="font-size:12.5px; color:#9bf7ec; margin-bottom:12px;"></div>
+        <button class="btn btn-primary" id="btnRetry">فرصت دوم (تلاش مجدد) ↻</button>
+        <button class="btn btn-secondary" id="btnGoShop">فروشگاه چاقوها 🛒</button>
+        <button class="btn btn-primary" id="btnGoBoard" style="display:none; background:linear-gradient(135deg,#00a896,#0284c7);" onclick="Core.go('countdown.html')">مشاهده جدول امتیازات و نتایج 🏆</button>
+        <button class="btn btn-secondary" id="btnRetrySave" style="display:none;" onclick="finalizeDay4Now()">🔄 تلاش مجدد برای ثبت در سرور</button>
       </div>
     </div>
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="../js/config.js"></script>
-  <script src="../js/core.js"></script>
+  <script src="../js/config.js?v=5"></script>
+  <script src="../js/core.js?v=5"></script>
   <script>
-    const GAME_DAY = 4;
-    const DURATION_MS = 60000;
-    const MIN_TAP_GAP_MS = 55; // جلوگیری از تقلب چندانگشتی متناوب و اتوکلیکر
+    (() => {
+      'use strict';
+      if (!CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function(x, y, w, h) { this.rect(x, y, w, h); };
+      }
 
-    const LEAGUES = [
-      { name: 'Bronze', icon: '🥉', min: 0 }, { name: 'Silver', icon: '🥈', min: 25 },
-      { name: 'Gold', icon: '🥇', min: 60 }, { name: 'Platinum', icon: '💠', min: 10
+      const GAME_DAY = 4, MAX_ATTEMPTS = 2;
+      const LS_ATT = 'sy_day4_km_att_v2', LS_BEST = 'sy_day4_km_best_v2', SAVE_KEY = 'knife_master_yalda_f4_v2';
+      const toFa = (n) => String(n).replace(/\d/g, d => '۰۱۲۳۴۵۶۷۸۹'[d]);
+
+      let attemptsUsed = parseInt(localStorage.getItem(LS_ATT) || '0', 10);
+      let sessionBest = parseInt(localStorage.getItem(LS_BEST) || '0', 10);
+      let saveData = { apples: 10, unlockedKnives: ['classic'], selectedKnife: 'classic', sound: true };
+      try { const raw = localStorage.getItem(SAVE_KEY); if (raw) saveData = { ...saveData, ...JSON.parse(raw) }; } catch (e) {}
+      const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {} };
+
+      const KNIVES = [
+        { id: 'classic', name: 'کلاسیک', price: 0, blade: '#e2e8f0', edge: '#ffffff', handle: '#d97706', guard: '#94a3b8', glow: null },
+        { id: 'kunai', name: 'کونای نینجا', price: 15, blade: '#334155', edge: '#94a3b8', handle: '#ef4444', guard: '#1e293b', glow: null },
+        { id: 'neon', name: 'تیغه نئونی', price: 30, blade: '#06b6d4', edge: '#a5f3fc', handle: '#1e1b4b', guard: '#ec4899', glow: '#22d3ee' },
+        { id: 'katana', name: 'کاتانا', price: 50, blade: '#f8fafc', edge: '#38bdf8', handle: '#111827', guard: '#fbbf24', glow: null },
+        { id: 'flame', name: 'شمشیر آتش', price: 80, blade: '#fb7185', edge: '#fef08a', handle: '#7c2d12', guard: '#f97316', glow: '#fb923c' },
+        { id: 'gold', name: 'خنجر طلایی', price: 120, blade: '#facc15', edge: '#fef9c3', handle: '#451a03', guard: '#eab308', glow: '#fde047' }
+      ];
+
+      let audioCtx = null;
+      const initAudio = () => {
+        if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      };
+      const playTone = (type) => {
+        if (!saveData.sound || !audioCtx) return;
+        const now = audioCtx.currentTime;
+        if (type === 'throw') {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle';
+          o.frequency.setValueAtTime(420, now); o.frequency.exponentialRampToValueAtTime(140, now + 0.08);
+          g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.085);
+        } else if (type === 'hit') {
+          const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
+          o.frequency.setValueAtTime(175, now); o.frequency.exponentialRampToValueAtTime(52, now + 0.09);
+          g.gain.setValueAtTime(0.32, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+          o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.095);
+        } else if (type === 'apple') {
+          [660, 880, 1180].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sine';
+            o.frequency.setValueAtTime(f, now + i*0.03); g.gain.setValueAtTime(0.15, now + i*0.03); g.gain.exponentialRampToValueAtTime(0.001, now + i*0.03 + 0.14);
+            o.connect(g); g.connect(audioCtx.destination); o.start(now + i*0.03); o.stop(now + i*0.03 + 0.15);
+          });
+        } else if (type === 'fail') {
+          [320, 465, 690].forEach(f => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'sawtooth';
+            o.frequency.setValueAtTime(f, now); o.frequency.exponentialRampToValueAtTime(f*0.65, now + 0.28);
+            g.gain.setValueAtTime(0.12, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+            o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.31);
+          });
+        } else if (type === 'clear') {
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain(); o.type = 'triangle';
+            o.frequency.setValueAtTime(f, now + i*0.06); g.gain.setValueAtTime(0.18, now + i*0.06); g.gain.exponentialRampToValueAtTime(0.001, now + i*0.06 + 0.24);
+            o.connect(g); g.connect(audioCtx.destination); o.start(now + i*0.06); o.stop(now + i*0.06 + 0.25);
+          });
+        }
+      };
+      const vibrate = (ms) => { if (navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} };
+
+      const canvas = document.getElementById('gameCanvas'), ctx = canvas.getContext('2d', { alpha: true });
+      const hudApples = document.getElementById('hudApples'), hudAttempt = document.getElementById('hudAttempt');
+      const hudScore = document.getElementById('hudScore'), hudStage = document.getElementById('hudStage');
+      const comboToast = document.getElementById('comboToast'), scoreCenter = document.getElementById('scoreCenter');
+      const knifeRack = document.getElementById('knifeRack'), tapHint = document.getElementById('tapHint');
+
+      const loadingOverlay = document.getElementById('loadingOverlay'), tutorialOverlay = document.getElementById('tutorialOverlay');
+      const menuOverlay = document.getElementById('menuOverlay'), shopOverlay = document.getElementById('shopOverlay'), gameOverOverlay = document.getElementById('gameOverOverlay');
+
+      let W = 0, H = 0, dpr = 1, cx = 0, cy = 0, targetR = 72, throwStartY = 0;
+      const resize = () => {
+        const c = document.getElementById('gameContainer');
+        W = c.clientWidth; H = c.clientHeight; dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        canvas.width = Math.floor(W * dpr); canvas.height = Math.floor(H * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        cx = W / 2; cy = Math.max(210, H * 0.36);
+        targetR = Math.min(W * 0.21, H * 0.125, 86);
+        throwStartY = H - Math.max(95, H * 0.14);
+      };
+      window.addEventListener('resize', resize); resize();
+
+      let gameState = 'LOCKED', stage = 1, score = 0, targetAngle = 0, targetRecoilY = 0;
+      let shakeTime = 0, shakeIntensity = 0, flashAlpha = 0, flashColor = '#fff';
+      let totalKnives = 7, knivesLeft = 7, stuckKnives = [], flyingKnives = [], apples = [];
+      let particles = [], floatingTexts = [], brokenPieces = [], stageClearTimer = 0, stageTime = 0, rotPattern = null;
+      let lastHitTime = 0, comboCount = 0, comboTimeout = null;
+
+      const TWO_PI = Math.PI * 2;
+      const normalizeAngle = (a) => ((a % TWO_PI) + TWO_PI) % TWO_PI;
+      const angleDiff = (a, b) => { let d = Math.abs(normalizeAngle(a) - normalizeAngle(b)); return d > Math.PI ? TWO_PI - d : d; };
+
+      const createRotationPattern = (stg) => {
+        const base = 1.65 + Math.min(stg * 0.11, 2.2), dir = stg % 2 === 0 ? -1 : 1;
+        if (stg <= 2) return () => base * dir;
+        const kind = stg % 4;
+        if (kind === 1) return (t) => base * dir * (0.75 + 0.55 * Math.sin(t * 1.7));
+        if (kind === 2) return (t) => (Math.floor(t / 2.6) % 2 === 0 ? 1 : -1) * base * (0.85 + 0.25 * Math.cos(t * 2.5));
+        if (kind === 3) return (t) => base * dir * (Math.sin(t * 1.2) > -0.35 ? 1.15 : -0.75);
+        return (t) => base * dir * (1 + 0.35 * Math.sin(t * 2.4));
+      };
+
+      const setupStage = (stg) => {
+        stage = stg; stageTime = 0; targetAngle = 0; targetRecoilY = 0;
+        flyingKnives = []; brokenPieces = []; stuckKnives = []; apples = [];
+        totalKnives = Math.min(6 + Math.floor(stg * 0.7), 13); knivesLeft = totalKnives;
+        rotPattern = createRotationPattern(stg);
+
+        const obstacleCount = stg === 1 ? 0 : Math.min(1 + Math.floor(stg / 3), 4);
+        for (let i = 0; i < obstacleCount; i++) {
+          let cand, tries = 0;
+          do { cand = Math.random() * TWO_PI; tries++; } while (tries < 30 && stuckKnives.some(k => angleDiff(k.localAngle, cand) < 0.42));
+          if (tries < 30) stuckKnives.push({ localAngle: cand, isObstacle: true });
+        }
+        const appleCount = Math.random() < 0.75 ? (stg > 4 && Math.random() < 0.35 ? 2 : 1) : 0;
+        for (let i = 0; i < appleCount; i++) {
+          let cand, tries = 0;
+          do { cand = Math.random() * TWO_PI; tries++; } while (tries < 30 && (stuckKnives.some(k => angleDiff(k.localAngle, cand) < 0.36) || apples.some(a => angleDiff(a.localAngle, cand) < 0.5)));
+          if (tries < 30) apples.push({ localAngle: cand, hit: false });
+        }
+        updateHUD(); renderKnifeRack();
+      };
+
+      const updateHUD = () => {
+        hudApples.textContent = toFa(saveData.apples);
+        hudAttempt.textContent = `${toFa(Math.max(1, attemptsUsed))} از ${toFa(MAX_ATTEMPTS)}`;
+        hudScore.textContent = toFa(score);
+        hudStage.textContent = `مرحله ${toFa(stage)}`;
+      };
+
+      const renderKnifeRack = () => {
+        knifeRack.innerHTML = '';
+        for (let i = 0; i < totalKnives; i++) {
+          const el = document.createElement('div');
+          el.className = 'rack-knife' + (i < (totalKnives - knivesLeft) ? ' used' : '');
+          knifeRack.appendChild(el);
+        }
+      };
+
+      const showOverlay = (el) => {
+        [loadingOverlay, tutorialOverlay, menuOverlay, shopOverlay, gameOverOverlay].forEach(o => o.classList.remove('visible'));
+        if (el) el.classList.add('visible');
+      };
+
+      const startGame = () => {
+        if (attemptsUsed >= MAX_ATTEMPTS) return;
+        initAudio();
+        attemptsUsed++;
+        localStorage.setItem(LS_ATT, String(attemptsUsed));
+
+        score = 0; comboCount = 0; lastHitTime = 0; particles = []; floatingTexts = [];
+        scoreCenter.style.display = 'block'; tapHint.style.display = 'block';
+        showOverlay(null);
+        gameState = 'PLAYING';
+        setupStage(1);
+      };
+
+      const spawnParticles = (x, y, count, colors, speed = 260, sizeRange = [3, 7]) => {
+        for (let i = 0; i < count; i++) {
+          const ang = Math.random() * TWO_PI, spd = speed * (0.3 + Math.random() * 0.9);
+          particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd - 60, size: sizeRange[0] + Math.random()*(sizeRange[1]-sizeRange[0]), color: colors[Math.floor(Math.random()*colors.length)], alpha: 1, rot: Math.random()*TWO_PI, vRot: (Math.random()-0.5)*14, gravity: 650 });
+        }
+      };
+      const addFloatingText = (x, y, text, color = '#fff') => floatingTexts.push({ x, y, vy: -75, text, color, alpha: 1 });
+      const triggerCombo = () => {
+        const now = performance.now();
+        comboCount = (now - lastHitTime < 680) ? Math.min(comboCount + 1, 5) : 1;
+        lastHitTime = now;
+        if (comboCount >= 2) {
+          comboToast.textContent = `کمبو x${toFa(comboCount)}! 🔥`;
+          comboToast.classList.add('active');
+          clearTimeout(comboTimeout); comboTimeout = setTimeout(() => comboToast.classList.remove('active'), 900);
+        }
+        return comboCount;
+      };
+
+      const throwKnife = () => {
+        if (gameState !== 'PLAYING' || knivesLeft <= 0) return;
+        initAudio(); tapHint.style.display = 'none';
+        knivesLeft--; renderKnifeRack(); playTone('throw');
+        flyingKnives.push({ x: cx, y: throwStartY, vy: -2750, trail: [] });
+      };
+
+      const handleStageClear = () => {
+        gameState = 'STAGE_CLEAR'; stageClearTimer = 0.95; playTone('clear'); vibrate([30, 40, 50]);
+        flashAlpha = 0.35; flashColor = '#ffd166';
+        score += 10;
+        if (score > sessionBest) { sessionBest = score; localStorage.setItem(LS_BEST, String(sessionBest)); }
+        updateHUD();
+        addFloatingText(cx, cy - targetR - 20, '+۱۰ مرحله تمام!', '#ffd166');
+        ['#8b5a2b', '#c68b59', '#5c3a21'].forEach((col, i) => {
+          for (let k = 0; k < 2; k++) {
+            const ang = ((i * 2 + k) / 6) * TWO_PI + Math.random() * 0.3;
+            brokenPieces.push({ type: 'chunk', x: cx + Math.cos(ang)*(targetR*0.4), y: cy + Math.sin(ang)*(targetR*0.4), vx: Math.cos(ang)*(240+Math.random()*180), vy: Math.sin(ang)*(200+Math.random()*150)-180, rot: ang, vRot: (Math.random()-0.5)*10, size: targetR*0.52, color: col, alpha: 1 });
+          }
+        });
+        stuckKnives.forEach(k => {
+          const wa = normalizeAngle(targetAngle + k.localAngle);
+          brokenPieces.push({ type: 'knife', x: cx + Math.cos(wa)*targetR, y: cy + Math.sin(wa)*targetR, vx: Math.cos(wa)*(280+Math.random()*200), vy: Math.sin(wa)*(220+Math.random()*160)-150, rot: wa + Math.PI/2, vRot: (Math.random()-0.5)*16, alpha: 1 });
+        });
+        stuckKnives = [];
+      };
+
+      window.finalizeDay4Now = async () => {
+        const msgEl = document.getElementById('saveMsg');
+        const retrySaveBtn = document.getElementById('btnRetrySave');
+        const goBoardBtn = document.getElementById('btnGoBoard');
+        retrySaveBtn.style.display = 'none';
+        msgEl.style.color = '#9bf7ec';
+        msgEl.textContent = 'در حال ثبت نهایی بالاترین امتیاز شما... ⏳';
+        const res = await Core.finishGame(GAME_DAY, sessionBest > 0, sessionBest);
+        if (res && res.ok) {
+          msgEl.textContent = '✅ بالاترین امتیاز شما در جدول فینال ثبت شد!';
+          goBoardBtn.style.display = 'flex';
+        } else {
+          msgEl.style.color = '#ff6b8b';
+          msgEl.textContent = `❌ خطا در ثبت امتیاز: ${(res && res.error) || 'اتصال سرور'}`;
+          retrySaveBtn.style.display = 'flex';
+        }
+      };
+
+      const triggerGameOver = async (hitX, hitY) => {
+        if (gameState !== 'PLAYING') return;
+        gameState = 'GAME_OVER';
+        flyingKnives = [];
+        playTone('fail'); vibrate([80, 50, 120]);
+        shakeTime = 0.35; shakeIntensity = 12; flashAlpha = 0.45; flashColor = '#ff3366';
+        spawnParticles(hitX, hitY, 18, ['#fde047', '#fff', '#ff3366'], 360, [2, 5]);
+        brokenPieces.push({ type: 'knife', x: hitX, y: hitY, vx: (Math.random()>0.5?1:-1)*190, vy: 280, rot: 0, vRot: (Math.random()>0.5?1:-1)*18, alpha: 1 });
+
+        if (score > sessionBest) { sessionBest = score; localStorage.setItem(LS_BEST, String(sessionBest)); }
+        persist(); updateHUD();
+
+        const left = MAX_ATTEMPTS - attemptsUsed;
+        if (left > 0) Core.saveFinalScore(sessionBest);
+
+        setTimeout(async () => {
+          document.getElementById('goScore').textContent = toFa(score);
+          document.getElementById('goBest').textContent = toFa(sessionBest);
+          const btnRetry = document.getElementById('btnRetry');
+          const btnShop = document.getElementById('btnGoShop');
+          const btnBoard = document.getElementById('btnGoBoard');
+          const btnRetrySave = document.getElementById('btnRetrySave');
+          const saveMsg = document.getElementById('saveMsg');
+
+          if (left > 0) {
+            document.getElementById('goTitle').textContent = 'فرصت اول تمام شد!';
+            document.getElementById('goTitle').style.color = '#ff9f1c';
+            document.getElementById('goSub').textContent = `در مرحله ${toFa(stage)} متوقف شدید • هنوز ۱ فرصت دیگر دارید!`;
+            saveMsg.textContent = '💡 بین دو دست می‌توانید به فروشگاه چاقوها هم سر بزنید.';
+            btnRetry.style.display = 'flex'; btnShop.style.display = 'flex';
+            btnBoard.style.display = 'none'; btnRetrySave.style.display = 'none';
+            showOverlay(gameOverOverlay);
+          } else {
+            document.getElementById('goTitle').textContent = 'پایان هر ۲ فرصت فینال!';
+            document.getElementById('goTitle').style.color = '#ffd166';
+            document.getElementById('goSub').textContent = `بالاترین امتیاز شما (${toFa(sessionBest)}) به عنوان رکورد نهایی انتخاب شد.`;
+            btnRetry.style.display = 'none'; btnShop.style.display = 'none'; btnBoard.style.display = 'none';
+            showOverlay(gameOverOverlay);
+            await finalizeDay4Now();
+          }
+        }, 550);
+      };
+
+      let lastTime = performance.now();
+      const KNIFE_COLLISION_GAP = 0.165, APPLE_COLLISION_GAP = 0.24;
+
+      const update = (dt) => {
+        stageTime += dt;
+        if (gameState === 'PLAYING' || gameState === 'MENU') {
+          targetAngle = normalizeAngle(targetAngle + (rotPattern ? rotPattern(stageTime) : 1.8) * dt);
+        }
+        targetRecoilY += (0 - targetRecoilY) * Math.min(1, dt * 22);
+        if (shakeTime > 0) shakeTime = Math.max(0, shakeTime - dt);
+        if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - dt * 1.8);
+
+        if (gameState === 'PLAYING') {
+          const impactY = cy + targetR, bottomAngle = Math.PI / 2;
+          for (let i = flyingKnives.length - 1; i >= 0; i--) {
+            const fk = flyingKnives[i];
+            fk.trail.push({ x: fk.x, y: fk.y }); if (fk.trail.length > 5) fk.trail.shift();
+            fk.y += fk.vy * dt;
+
+            if (fk.y <= impactY + 12) {
+              let collided = false;
+              for (const sk of stuckKnives) {
+                if (angleDiff(bottomAngle, normalizeAngle(targetAngle + sk.localAngle)) < KNIFE_COLLISION_GAP) { collided = true; break; }
+              }
+              if (collided) { triggerGameOver(fk.x, impactY + 16); return; }
+
+              for (const ap of apples) {
+                if (!ap.hit) {
+                  const wa = normalizeAngle(targetAngle + ap.localAngle);
+                  if (angleDiff(bottomAngle, wa) < APPLE_COLLISION_GAP) {
+                    ap.hit = true; saveData.apples += 2; score += 5; persist(); playTone('apple'); vibrate(25);
+                    const ax = cx + Math.cos(wa)*(targetR+18), ay = cy + Math.sin(wa)*(targetR+18);
+                    spawnParticles(ax, ay, 14, ['#ff4757', '#ff6b81', '#ffeaa7', '#2ed573'], 290, [3, 6]);
+                    addFloatingText(ax, ay - 10, '+۲ 🍎', '#ff6b81');
+                  }
+                }
+              }
+
+              if (fk.y <= impactY) {
+                flyingKnives.splice(i, 1);
+                stuckKnives.push({ localAngle: normalizeAngle(bottomAngle - targetAngle), isObstacle: false });
+                playTone('hit'); vibrate(15); targetRecoilY = -10; shakeTime = 0.08; shakeIntensity = 3.5;
+                const mult = triggerCombo(), pts = 1 * mult; score += pts;
+                if (score > sessionBest) { sessionBest = score; localStorage.setItem(LS_BEST, String(sessionBest)); }
+                updateHUD();
+                spawnParticles(cx, impactY, 8, ['#c68b59', '#8b5a2b', '#e6ccb2'], 210, [2.5, 5]);
+                if (mult > 1) addFloatingText(cx + (Math.random()-0.5)*40, impactY + 28, `+${toFa(pts)}`, '#ffd166');
+                if (knivesLeft === 0 && flyingKnives.length === 0) handleStageClear();
+              }
+            }
+          }
+        }
+
+        if (gameState === 'STAGE_CLEAR') {
+          stageClearTimer -= dt;
+          if (stageClearTimer <= 0) { gameState = 'PLAYING'; setupStage(stage + 1); }
+        }
+        for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.vy += p.gravity*dt; p.x += p.vx*dt; p.y += p.vy*dt; p.rot += p.vRot*dt; p.alpha -= dt*1.65; if (p.alpha <= 0) particles.splice(i, 1); }
+        for (let i = brokenPieces.length - 1; i >= 0; i--) { const b = brokenPieces[i]; b.vy += 900*dt; b.x += b.vx*dt; b.y += b.vy*dt; b.rot += b.vRot*dt; b.alpha -= dt*0.95; if (b.alpha <= 0 || b.y > H+120) brokenPieces.splice(i, 1); }
+        for (let i = floatingTexts.length - 1; i >= 0; i--) { const f = floatingTexts[i]; f.y += f.vy*dt; f.alpha -= dt*1.25; if (f.alpha <= 0) floatingTexts.splice(i, 1); }
+      };
+
+      const getCurrentSkin = () => KNIVES.find(k => k.id === saveData.selectedKnife) || KNIVES[0];
+      const drawKnifeShape = (c, skin, isObstacle = false, scale = 1) => {
+        c.save(); c.scale(scale, scale);
+        const bladeColor = isObstacle ? '#94a3b8' : skin.blade, edgeColor = isObstacle ? '#cbd5e1' : skin.edge;
+        const handleColor = isObstacle ? '#334155' : skin.handle, guardColor = isObstacle ? '#475569' : skin.guard;
+        if (!isObstacle && skin.glow) { c.shadowColor = skin.glow; c.shadowBlur = 12; }
+        c.beginPath(); c.moveTo(0,0); c.lineTo(6.5,22); c.lineTo(5,40); c.lineTo(-5,40); c.lineTo(-6.5,22); c.closePath(); c.fillStyle = bladeColor; c.fill();
+        c.beginPath(); c.moveTo(0,0); c.lineTo(6.5,22); c.lineTo(5,40); c.lineTo(0,40); c.closePath(); c.fillStyle = edgeColor; c.fill();
+        c.shadowBlur = 0; c.fillStyle = guardColor; c.beginPath(); c.roundRect(-9,39,18,5,2); c.fill();
+        c.fillStyle = handleColor; c.beginPath(); c.roundRect(-4.5,44,9,20,3); c.fill();
+        c.fillStyle = guardColor; c.beginPath(); c.arc(0,64,3.5,0,TWO_PI); c.fill();
+        c.restore();
+      };
+      const drawApple = (x, y, wa) => {
+        ctx.save(); ctx.translate(x,y); ctx.rotate(wa + Math.PI/2); ctx.shadowColor = 'rgba(255,71,87,0.5)'; ctx.shadowBlur = 10;
+        ctx.fillStyle = '#ff4757'; ctx.beginPath(); ctx.arc(0,0,12,0,TWO_PI); ctx.fill(); ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.beginPath(); ctx.arc(-4,-4,3.5,0,TWO_PI); ctx.fill();
+        ctx.fillStyle = '#2ed573'; ctx.beginPath(); ctx.ellipse(3,-13,5,2.8,-0.5,0,TWO_PI); ctx.fill(); ctx.restore();
+      };
+      const drawTarget = (x, y) => {
+        ctx.save(); ctx.translate(x,y); ctx.rotate(targetAngle); ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 22;
+        ctx.beginPath(); ctx.arc(0,0,targetR,0,TWO_PI); ctx.fillStyle = '#5c3a21'; ctx.fill(); ctx.shadowBlur = 0;
+        ctx.beginPath(); ctx.arc(0,0,targetR*0.87,0,TWO_PI); ctx.fillStyle = '#c68b59'; ctx.fill();
+        ctx.strokeStyle = '#a47148'; ctx.lineWidth = 2.5;
+        [0.65,0.42,0.2].forEach(r => { ctx.beginPath(); ctx.arc(0,0,targetR*r,0,TWO_PI); ctx.stroke(); });
+        ctx.strokeStyle = '#7f4f24'; ctx.lineWidth = 2;
+        [0.4,2.3,4.4].forEach(a => { ctx.beginPath(); ctx.moveTo(Math.cos(a)*targetR*0.22,Math.sin(a)*targetR*0.22); ctx.lineTo(Math.cos(a)*targetR*0.84,Math.sin(a)*targetR*0.84); ctx.stroke(); });
+        ctx.restore();
+      };
+
+      const render = () => {
+        ctx.clearRect(0, 0, W, H);
+        ctx.save();
+        if (shakeTime > 0) ctx.translate((Math.random()-0.5)*shakeIntensity*2, (Math.random()-0.5)*shakeIntensity*2);
+        const skin = getCurrentSkin(), curCy = cy + targetRecoilY;
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx,curCy,targetR+28,0,TWO_PI); ctx.stroke();
+        if (gameState !== 'STAGE_CLEAR') {
+          for (const sk of stuckKnives) {
+            const wa = normalizeAngle(targetAngle + sk.localAngle);
+            ctx.save(); ctx.translate(cx + Math.cos(wa)*(targetR-18), curCy + Math.sin(wa)*(targetR-18)); ctx.rotate(wa - Math.PI/2);
+            drawKnifeShape(ctx, skin, sk.isObstacle, 1); ctx.restore();
+          }
+          for (const ap of apples) {
+            if (ap.hit) continue;
+            const wa = normalizeAngle(targetAngle + ap.localAngle);
+            drawApple(cx + Math.cos(wa)*(targetR+14), curCy + Math.sin(wa)*(targetR+14), wa);
+          }
+          drawTarget(cx, curCy);
+        }
+        for (const fk of flyingKnives) {
+          for (let t = 0; t < fk.trail.length; t++) { ctx.globalAlpha = ((t+1)/fk.trail.length)*0.3; ctx.fillStyle = skin.glow || skin.edge; ctx.fillRect(fk.trail[t].x-2, fk.trail[t].y, 4, 24); }
+          ctx.globalAlpha = 1; ctx.save(); ctx.translate(fk.x, fk.y); drawKnifeShape(ctx, skin, false, 1); ctx.restore();
+        }
+        if (gameState === 'PLAYING' && knivesLeft > 0) { ctx.save(); ctx.translate(cx, throwStartY); drawKnifeShape(ctx, skin, false, 1.06); ctx.restore(); }
+        for (const b of brokenPieces) {
+          ctx.save(); ctx.globalAlpha = Math.max(0, b.alpha); ctx.translate(b.x, b.y); ctx.rotate(b.rot);
+          if (b.type === 'chunk') { ctx.fillStyle = b.color; ctx.beginPath(); ctx.moveTo(0,-b.size*0.6); ctx.lineTo(b.size*0.6,b.size*0.4); ctx.lineTo(-b.size*0.5,b.size*0.5); ctx.closePath(); ctx.fill(); }
+          else drawKnifeShape(ctx, skin, false, 1);
+          ctx.restore();
+        }
+        for (const p of particles) { ctx.save(); ctx.globalAlpha = Math.max(0, p.alpha); ctx.translate(p.x,p.y); ctx.rotate(p.rot); ctx.fillStyle = p.color; ctx.fillRect(-p.size/2,-p.size/2,p.size,p.size); ctx.restore(); }
+        for (const f of floatingTexts) { ctx.save(); ctx.globalAlpha = Math.max(0, f.alpha); ctx.font = '900 18px Vazirmatn, Tahoma'; ctx.textAlign = 'center'; ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); ctx.restore(); }
+        ctx.restore();
+        if (flashAlpha > 0) { ctx.save(); ctx.globalAlpha = flashAlpha; ctx.fillStyle = flashColor; ctx.fillRect(0,0,W,H); ctx.restore(); }
+      };
+
+      const loop = (now) => { const dt = Math.min((now - lastTime)/1000, 0.05); lastTime = now; update(dt); render(); requestAnimationFrame(loop); };
+
+      canvas.addEventListener('pointerdown', (e) => { e.preventDefault(); throwKnife(); });
+      window.addEventListener('keydown', (e) => { if (e.code === 'Space' && gameState === 'PLAYING') { e.preventDefault(); throwKnife(); } });
+
+      let currentSlide = 0; const totalSlides = 4;
+      const slidesTrack = document.getElementById('slidesTrack'), dots = document.querySelectorAll('#slideDots .dot');
+      const btnNextSlide = document.getElementById('btnNextSlide'), btnPrevSlide = document.getElementById('btnPrevSlide');
+      const updateSlides = () => {
+        slidesTrack.style.transform = `translateX(-${currentSlide * 100}%)`;
+        dots.forEach((d, idx) => d.classList.toggle('active', idx === currentSlide));
+        btnPrevSlide.style.display = currentSlide > 0 ? 'flex' : 'none';
+        btnNextSlide.textContent = currentSlide === totalSlides - 1 ? 'ورود به بازی 🚀' : 'بعدی ◀';
+      };
+      btnNextSlide.addEventListener('click', () => { initAudio(); if (currentSlide < totalSlides - 1) { currentSlide++; updateSlides(); } else openMenu(); });
+      btnPrevSlide.addEventListener('click', () => { if (currentSlide > 0) { currentSlide--; updateSlides(); } });
+      document.getElementById('btnSkipTutorial').addEventListener('click', openMenu);
+
+      function openMenu() {
+        gameState = 'MENU'; scoreCenter.style.display = 'none'; tapHint.style.display = 'none'; knifeRack.innerHTML = '';
+        document.getElementById('menuBestScore').textContent = toFa(sessionBest);
+        document.getElementById('menuAttemptsLeft').textContent = toFa(Math.max(0, MAX_ATTEMPTS - attemptsUsed));
+        updateHUD(); showOverlay(menuOverlay);
+      }
+
+      let shopReturnTo = 'MENU';
+      const renderShop = () => {
+        document.getElementById('shopApples').textContent = toFa(saveData.apples);
+        const grid = document.getElementById('shopGrid'); grid.innerHTML = '';
+        KNIVES.forEach(k => {
+          const unlocked = saveData.unlockedKnives.includes(k.id), selected = saveData.selectedKnife === k.id;
+          const item = document.createElement('div');
+          item.className = `knife-item ${selected ? 'selected' : ''} ${!unlocked ? 'locked' : ''}`;
+          item.innerHTML = `<svg width="36" height="58" viewBox="-14 -4 28 72"><polygon points="0,0 6.5,22 5,40 -5,40 -6.5,22" fill="${k.blade}"/><polygon points="0,0 6.5,22 5,40 0,40" fill="${k.edge}"/><rect x="-9" y="39" width="18" height="5" rx="2" fill="${k.guard}"/><rect x="-4.5" y="44" width="9" height="19" rx="3" fill="${k.handle}"/></svg><div class="knife-name">${k.name}</div><div class="knife-price">${selected ? 'انتخاب شده ✓' : (unlocked ? 'آزاد' : `🍎 ${toFa(k.price)}`)}</div>`;
+          item.addEventListener('click', () => {
+            initAudio();
+            if (unlocked) { saveData.selectedKnife = k.id; playTone('hit'); persist(); renderShop(); }
+            else if (saveData.apples >= k.price) { saveData.apples -= k.price; saveData.unlockedKnives.push(k.id); saveData.selectedKnife = k.id; playTone('apple'); persist(); updateHUD(); renderShop(); }
+            else { playTone('fail'); vibrate(40); }
+          });
+          grid.appendChild(item);
+        });
+      };
+
+      document.getElementById('btnPlay').addEventListener('click', startGame);
+      document.getElementById('btnRetry').addEventListener('click', startGame);
+      document.getElementById('btnOpenShop').addEventListener('click', () => { shopReturnTo = 'MENU'; renderShop(); showOverlay(shopOverlay); });
+      document.getElementById('btnGoShop').addEventListener('click', () => { shopReturnTo = 'GAME_OVER'; renderShop(); showOverlay(shopOverlay); });
+      document.getElementById('btnCloseShop').addEventListener('click', () => showOverlay(shopReturnTo === 'GAME_OVER' ? gameOverOverlay : menuOverlay));
+      document.getElementById('btnHelp').addEventListener('click', () => { currentSlide = 0; updateSlides(); showOverlay(tutorialOverlay); });
+
+      const btnSound = document.getElementById('btnSound');
+      const syncSoundBtn = () => { btnSound.textContent = saveData.sound ? '🔊' : '🔇'; };
+      syncSoundBtn();
+      btnSound.addEventListener('click', () => { initAudio(); saveData.sound = !saveData.sound; persist(); syncSoundBtn(); });
+
+      (async () => {
+        setupStage(1);
+        requestAnimationFrame(loop);
+
+        const stateData = await Core.fetchState();
+        if (!stateData || !stateData.player) { Core.go('index.html'); return; }
+
+        const status = stateData.player[`day${GAME_DAY}_status`];
+        const authSession = sessionStorage.getItem('sy_authorized_day') === String(GAME_DAY);
+        if (!stateData.player.has_final_key || status !== 'started' || !authSession) {
+          Core.go('countdown.html');
+          return;
+        }
+
+        if (attemptsUsed >= MAX_ATTEMPTS) {
+          await Core.finishGame(GAME_DAY, sessionBest > 0, sessionBest);
+          Core.go('countdown.html');
+          return;
+        }
+
+        updateSlides();
+        showOverlay(tutorialOverlay);
+      })();
+    })();
+  </script>
+</body>
+</html>
